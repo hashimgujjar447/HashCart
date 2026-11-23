@@ -114,7 +114,7 @@ const Hero = () => {
           <div className="absolute left-1/3 -bottom-16 w-80 h-80 bg-blue-500/[0.05] rounded-full blur-3xl pointer-events-none" />
 
           {/* Banner Inner Content */}
-          <div className="relative z-10 w-full px-6 sm:px-10 md:px-14 lg:px-16 py-8 sm:py-12 flex flex-col md:flex-row items-center justify-between gap-8 md:gap-10">
+          <div className="relative z-10 w-full px-4 sm:px-10 md:px-14 lg:px-16 py-6 sm:py-12 flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 md:gap-10">
             {/* Left Content Column */}
             <div className="w-full md:w-1/2 text-left space-y-3 sm:space-y-4">
               {/* Pill Badge */}
@@ -155,20 +155,20 @@ const Hero = () => {
               </div>
 
               {/* Actions */}
-              <div className="pt-2 sm:pt-4 flex items-center flex-wrap gap-3">
+              <div className="pt-2 sm:pt-4 flex items-center gap-2 sm:gap-3.5 w-full max-w-sm">
                 <Link
                   href={slide.primaryButtonLink}
-                  className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg active:scale-[0.98] group/btn cursor-pointer"
+                  className="flex-1 min-w-0 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg active:scale-[0.98] group/btn cursor-pointer text-center"
                 >
-                  <span>{slide.primaryButtonText}</span>
-                  <ArrowRight className="w-4 h-4 text-slate-900 group-hover/btn:translate-x-1 transition-transform" />
+                  <span className="truncate">{slide.primaryButtonText}</span>
+                  <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-900 group-hover/btn:translate-x-1 transition-transform shrink-0" />
                 </Link>
 
                 <Link
                   href={slide.secondaryButtonLink}
-                  className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-medium text-xs sm:text-sm backdrop-blur-xs transition-all active:scale-[0.98] cursor-pointer"
+                  className="flex-1 min-w-0 sm:flex-initial inline-flex items-center justify-center px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-xs sm:text-sm backdrop-blur-xs transition-all active:scale-[0.98] cursor-pointer text-center"
                 >
-                  <span>{slide.secondaryButtonText}</span>
+                  <span className="truncate">{slide.secondaryButtonText}</span>
                 </Link>
               </div>
 

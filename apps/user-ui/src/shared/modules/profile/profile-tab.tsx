@@ -137,8 +137,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
       )}
 
       {/* Avatar Section */}
-      <div className="flex items-center gap-5 mb-8">
-        <div className="relative group">
+      <div className="flex items-center gap-3.5 sm:gap-5 mb-6 sm:mb-8">
+        <div className="relative group shrink-0">
           <input
             type="file"
             ref={fileInputRef}
@@ -146,7 +146,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
             accept="image/*"
             className="hidden"
           />
-          <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-2xl flex items-center justify-center border-4 border-white shadow-md overflow-hidden relative">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xl sm:text-2xl flex items-center justify-center border-4 border-white shadow-md overflow-hidden relative">
             {avatarLoading ? (
               <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                 <Loader2 size={24} className="animate-spin text-white" />
@@ -176,10 +176,14 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
           </button>
         </div>
 
-        <div>
-          <h3 className="font-bold text-gray-900 text-base">{user?.name}</h3>
-          <p className="text-xs text-gray-500">{user?.email}</p>
-          <span className="inline-block mt-1 text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+        <div className="min-w-0 flex-1">
+          <h3 className="font-bold text-gray-900 text-sm sm:text-base truncate">
+            {user?.name}
+          </h3>
+          <p className="text-xs text-gray-500 truncate" title={user?.email}>
+            {user?.email}
+          </p>
+          <span className="inline-block mt-1 text-[10px] sm:text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
             Customer Account
           </span>
         </div>
@@ -232,7 +236,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+            className="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg transition-colors cursor-pointer shadow-xs disabled:opacity-50"
           >
             {loading ? 'Updating...' : 'Update Profile'}
           </button>

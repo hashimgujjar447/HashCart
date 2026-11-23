@@ -1,38 +1,39 @@
 # 🛒 HashCart — Enterprise Multi-Vendor E-Commerce Platform
 
-HashCart is a production-grade, distributed multi-vendor e-commerce platform built as an **Nx Monorepo**. It features decoupled microservices powered by **Express.js**, modern server-rendered frontends powered by **Next.js 16 (App Router)**, real-time analytics streaming via **Apache Kafka**, distributed session management with **Redis**, and a unified document database on **MongoDB Atlas** managed through **Prisma ORM**.
+HashCart is a high-performance, distributed, enterprise-grade multi-vendor e-commerce platform architected as a modular **Nx Monorepo**. It is powered by decoupled **Node.js/Express** microservices, modern server-rendered frontends on **Next.js 15/16 (App Router)**, distributed in-memory caching and session state with **Redis**, event-driven asynchronous streaming via **Apache Kafka**, cloud-hosted document persistence on **MongoDB Atlas** managed through **Prisma ORM**, media asset delivery with **ImageKit CDN**, and global payment processing powered by **Stripe Connect**.
 
 ---
 
-## 🏗️ Architecture Overview
+## 🏛️ System Architecture
 
 ```mermaid
 flowchart TD
     subgraph Clients["Frontend Applications"]
-        UserUI["Customer Storefront (user-ui)<br/>Port: 3000<br/>Next.js 16 App Router"]
-        SellerUI["Merchant Portal (seller-ui)<br/>Port: 3001<br/>Next.js 16 App Router"]
+        UserUI["Customer Storefront (user-ui)<br/>Port: 3000<br/>Next.js App Router • Tailwind CSS • Zustand"]
+        SellerUI["Merchant Portal (seller-ui)<br/>Port: 3001<br/>Next.js App Router • Recharts • TipTap"]
     end
 
-    subgraph Gateway["API Gateway"]
-        APIGateway["Reverse Proxy (api-gateway)<br/>Port: 8080<br/>CORS • Rate Limit • Cookie Parsing"]
+    subgraph Gateway["API Gateway Layer"]
+        APIGateway["Reverse Proxy (api-gateway)<br/>Port: 8080<br/>Rate Limiting • CORS • Cookie Forwarding • Health Checks"]
     end
 
-    subgraph Microservices["Backend Microservices"]
-        AuthService["Auth & Accounts (auth-service)<br/>Port: 6001<br/>JWT • OTP • Stripe Onboarding"]
-        ProductService["Catalog & Shops (product-service)<br/>Port: 6002<br/>Products • Categories • ImageKit"]
-        OrderService["Checkout & Fulfillment (order-service)<br/>Port: 6004<br/>Stripe Connect • Split Orders • Transactions"]
-        KafkaService["Analytics Worker (kafka-service)<br/>Kafka Consumer • Aggregation"]
+    subgraph Microservices["Backend Microservices Layer"]
+        AuthService["Auth & Identity (auth-service)<br/>Port: 6001<br/>JWT Auth • OTP • ImageKit • Addresses • Shop Setup"]
+        ProductService["Catalog & Products (product-service)<br/>Port: 6002<br/>Product CRUD • Live Search • Filters • Offers • Discounts"]
+        OrderService["Checkout & Orders (order-service)<br/>Port: 6004<br/>Redis Sessions • Stripe Connect • Atomic Order Splitting"]
+        KafkaService["Analytics Worker (kafka-service)<br/>Consumer Daemon • User & Shop Insights Aggregator"]
     end
 
-    subgraph DataInfrastructure["Data & Infrastructure"]
+    subgraph StorageInfra["Data & Cloud Infrastructure"]
         MongoDB[("MongoDB Atlas<br/>Prisma ORM")]
-        RedisDB[("Redis Cache<br/>Sessions & TTL")]
+        RedisDB[("Redis Cache<br/>Cart, Wishlist & Sessions")]
         KafkaCluster["Apache Kafka<br/>Event Bus (users-event)"]
-        StripeAPI["Stripe Connect<br/>Payment Processing"]
+        StripeAPI["Stripe API<br/>PaymentIntents & Webhooks"]
+        ImageKitCDN["ImageKit CDN<br/>Avatars & Product Media"]
     end
 
-    UserUI -->|API Requests| APIGateway
-    SellerUI -->|API Requests| APIGateway
+    UserUI -->|REST API Requests| APIGateway
+    SellerUI -->|REST API Requests| APIGateway
 
     APIGateway -->|/auth, /shop| AuthService
     APIGateway -->|/product| ProductService
@@ -40,8 +41,12 @@ flowchart TD
 
     AuthService --> MongoDB
     AuthService --> RedisDB
+    AuthService --> ImageKitCDN
+
     ProductService --> MongoDB
     ProductService --> RedisDB
+    ProductService --> ImageKitCDN
+
     OrderService --> MongoDB
     OrderService --> RedisDB
     OrderService --> StripeAPI
@@ -53,117 +58,168 @@ flowchart TD
 
 ---
 
-## 📦 Monorepo Structure
+## 📁 Monorepo Directory Structure
 
 ```
 d:/MultiVendorEcommerce/
 ├── apps/
-│   ├── api-gateway/         # Port 8080 - Reverse proxy routing all traffic
-│   ├── auth-service/        # Port 6001 - User/Seller Auth, Addresses, Shop registration
-│   ├── product-service/     # Port 6002 - Products, Categories, Discounts, ImageKit upload
-│   ├── order-service/       # Port 6004 - Cart Sessions, Stripe Connect, Atomic Orders
-│   ├── kafka-service/       # Event consumer processing analytics (shop visits, cart actions)
-│   ├── user-ui/             # Port 3000 - Customer marketplace, checkout & profile
-│   └── seller-ui/           # Port 3001 - Seller dashboard, inventory, discount codes
+│   ├── api-gateway/           # Port 8080 - Central reverse proxy, rate-limiting & CORS
+│   ├── auth-service/          # Port 6001 - User/Seller Auth, OTP, Address CRUD, Profile Avatars
+│   ├── product-service/       # Port 6002 - Product CRUD, Live Search, Offers, Discount Codes
+│   ├── order-service/         # Port 6004 - Redis Checkout Sessions, COD & Stripe, Order Splitting
+│   ├── kafka-service/         # Kafka consumer processing real-time user & merchant analytics
+│   ├── user-ui/               # Port 3000 - Customer marketplace, cart, checkout, tracking & profile
+│   └── seller-ui/             # Port 3001 - Merchant portal, inventory, discount management, analytics
 ├── packages/
-│   ├── error-handler/       # Custom error classes (AuthError, ValidationError, NotFoundError)
-│   ├── libs/                # Shared Prisma client instance
-│   ├── redis/               # Centralized Redis connection instance
-│   ├── rich-text-editor/    # Tiptap WYSIWYG editor for product descriptions
-│   └── utils/               # Shared utilities, Kafka producer, token generators
+│   ├── components/            # Shared UI component primitives
+│   ├── error-handler/         # Centralized error classes (AuthError, ValidationError, NotFoundError)
+│   ├── libs/                  # Global shared Prisma database client instance
+│   ├── middleware/            # Shared Express authentication & validation middlewares
+│   ├── redis/                 # Global Redis client configuration & connection singleton
+│   ├── rich-text-editor/      # TipTap WYSIWYG rich text editor for seller descriptions
+│   └── utils/                 # Token helpers, Kafka producers, ImageKit helpers
 └── prisma/
-    └── schema.prisma        # MongoDB Prisma models and enum definitions
+    └── schema.prisma          # Unified MongoDB schema defining Users, Sellers, Shops, Products, Orders
 ```
 
 ---
 
-## ⚡ Port & Routing Matrix
+## ⚡ Ports & Network Routing Matrix
 
-| Service | Port | Base Path | Key Responsibilities |
+| Service | Port | Endpoint Prefix | Core Responsibility |
 | :--- | :--- | :--- | :--- |
-| **API Gateway** | `8080` | `http://localhost:8080/api` | Central reverse proxy, CORS, cookie forwarding, rate-limiting |
-| **Auth Service** | `6001` | `/auth`, `/shop` | Customer/Seller Auth, OTP verification, Address CRUD, Stripe link |
-| **Product Service** | `6002` | `/product` | Product CRUD, Filters, Offers, Categories, Discount coupons |
-| **Order Service** | `6004` | `/order` | Payment sessions, Stripe PaymentIntents, Webhook, Split Orders |
-| **Kafka Worker** | *Daemon* | *N/A* | Consumes `users-event` topic, calculates real-time analytics |
-| **User UI** | `3000` | `http://localhost:3000` | Responsive customer storefront, cart, checkout, profile |
-| **Seller UI** | `3001` | `http://localhost:3001` | Merchant dashboard, product management, discount management |
+| **API Gateway** | `8080` | `http://localhost:8080` | Reverse proxy routing, rate-limiting, CORS, cookie forwarding |
+| **Auth Service** | `6001` | `/auth`, `/shop` | Customer/Seller accounts, OTP verification, addresses, ImageKit avatars |
+| **Product Service** | `6002` | `/product` | Product catalog, live search, categories, flash deals, discount coupons |
+| **Order Service** | `6004` | `/order` | Payment sessions, Stripe PaymentIntents, multi-vendor order splitting |
+| **Kafka Service** | *Daemon* | *Internal* | Consumes `users-event` topic, persists visitor and shop analytics |
+| **User UI** | `3000` | `http://localhost:3000` | Customer storefront, search, cart, checkout, live order tracking, profile |
+| **Seller UI** | `3001` | `http://localhost:3001` | Merchant dashboard, product management, analytics, order fulfillment |
 
 ---
 
-## 🔍 Platform Status: Completed vs. Remaining
+## ✨ Features & Implementation Details
 
-### ✅ What is Fully Completed & Working
-
-#### 1. Authentication & Identity (`auth-service`)
-- [x] Multi-role authentication (Customer and Seller).
-- [x] Email OTP verification using EJS email templates and Nodemailer.
-- [x] JWT access and refresh token rotation with secure HTTP-only cookies.
-- [x] Forgot password and reset password flows.
-- [x] Seller onboarding with shop creation and Stripe Connect Account Links.
-- [x] Full shipping address management (`add-address`, `get-addresses`, `update-address`, `delete-address`) with default address designation.
-
-#### 2. Catalog & Products (`product-service`)
-- [x] Product creation and multi-image uploads via ImageKit.
-- [x] Rich text product descriptions using TipTap editor.
-- [x] Category and subcategory taxonomy.
-- [x] Product search, price range filtering, category filtering, and sorting.
-- [x] Flash deals / offers query endpoint (`get-offer-products`).
-- [x] Seller discount coupons creation and percentage/flat amount validation.
-
-#### 3. Orders & Payment Engine (`order-service`)
-- [x] **Redis Payment Sessions**: 30-minute snapshot preserving cart items, address, and applied coupons with atomic UUID session IDs.
-- [x] **Stripe Connect Integration**: Direct and destination charges supporting multi-seller payouts with platform fee deduction.
-- [x] **Dual Checkout Support**:
-  - **Cash on Delivery (COD)**: 1-click order placement via `POST /order/create-direct-order`.
-  - **Online Payment**: Stripe PaymentIntent creation (`POST /order/create-payment-intent`) and automatic card confirmation.
-- [x] **Multi-Vendor Order Splitting**: Automatic item decomposition by `shopId` creating independent sub-orders per vendor.
-- [x] **Atomic Prisma Transactions (`prisma.$transaction`)**: All-or-nothing database writes ensuring inventory decrement, sales increment, and order creation execute in a single commit.
-- [x] **Order Cancellation & Stock Restoration**: Customers can cancel pending orders with automatic atomic inventory rollbacks.
-- [x] **Stripe Webhook Handler**: Secure signature verification (`stripe.webhooks.constructEvent`) handling `payment_intent.succeeded`.
-
-#### 4. Customer Storefront (`user-ui`)
-- [x] Modern obsidian/champagne storefront design with dynamic hero banners.
-- [x] Live cart management with Zustand, persistent local state, and device/location tracking.
-- [x] Address selection modal directly inside the checkout drawer.
-- [x] Anti-autofill Stripe test card payment modal.
-- [x] Customer account profile with live order status pills (`Pending`, `Paid`, `Shipped`, `Delivered`, `Cancelled`).
-- [x] Wishlist toggling and synchronization.
+### 1. 🛍️ Customer Storefront (`user-ui`)
+- **Responsive Layouts**: Designed for mobile, tablet, laptop, and ultra-wide screens:
+  - **4-Column Grid on Laptops/Desktops**: Spacious ~300px balanced card widths for optimal browsing.
+  - **Single Column on Mobile**: Full-width cards with clean spacing.
+  - **Transparent Scrollbars**: Zero visible scrollbars across the entire application (`scrollbar-width: none`).
+- **Dynamic Hero Banner**: Auto-advancing slides with responsive flex-row action buttons and trust badges.
+- **Featured Shops Snap Carousel**: Mobile horizontal swipeable carousel with smooth navigation arrows.
+- **Product Card & Quick View Modal**:
+  - Interactive eye button (`👁️`) opens a comprehensive Quick View modal.
+  - **React Portal (`createPortal`)**: Directly mounted to `document.body`, preventing CSS transform/overflow clipping.
+  - Features high-resolution image zoom, thumbnail carousel, seller info with chat shortcut, size/color chips, quantity stepper, and Wishlist toggling.
+  - Escape key listener and body scroll lock.
+- **Search & Filtering**:
+  - **Param-Driven Live Search**: Debounced search updating URL query parameters (`/products?search=...&category=...`).
+  - Category, sub-category, price range, and rating filters with count indicators.
+- **Cart & Wishlist Engine**:
+  - Zustand-powered client store synchronized with backend Redis sessions.
+  - **Protected Cart Gate (`LoginRequiredModal`)**: Unauthenticated users are prompted with a sleek modal before adding items.
+  - **Cart Page UI**: Mobile-friendly item cards separating subtotal, quantity stepper, and remove action without squishing.
+  - **Promo Code Validation**: Instant promo code verification (e.g. `DISCOUNT10`, `SAVE10`).
+- **Dual Payment Checkout**:
+  - **Cash on Delivery (COD)**: 1-click instant order placement.
+  - **Stripe Online Card**: Secure Stripe PaymentIntents with test card verification.
+- **Live Order Tracking Stepper**:
+  - Interactive timeline showing `Order Placed` ➔ `Processing` ➔ `Shipped` ➔ `Delivered`.
+  - Responsive **Vertical Timeline on Mobile** (`sm:hidden`) and horizontal stepper on desktop.
+  - Cancelled order state with date badge and inventory restoration alert.
+- **Customer Profile & Address Book**:
+  - User details update with ImageKit avatar photo change.
+  - Truncated email display preventing mobile horizontal overflow.
+  - Full delivery address management (Add, Edit, Delete, Set Default) with responsive modal.
 
 ---
 
-### ⏳ What is Remaining / In Progress (Roadmap)
-
-| Feature | Target App / Service | Description & Next Steps |
-| :--- | :--- | :--- |
-| **Seller Orders UI** | `seller-ui` | Backend has `GET /order/get-seller-orders` and `PUT /order/update-order-status/:id`. Need to build the `/dashboard/orders` table in `seller-ui` so sellers can view incoming orders and update delivery stages. |
-| **Customer Reviews Submission** | `user-ui` & `product-service` | The Prisma schema contains `shopReviews` and rating averages. Need to add an interactive star-rating and comment form on the single product page (`/product/[slug]`). |
-| **Transactional Email Dispatch** | `order-service` | Send email receipts to the customer and order alert notifications to sellers upon order placement (COD or Stripe success). |
-| **Real-time Chat / Inbox** | `apps/chat-service` (Future) | Customer-to-seller messaging placeholder in `profile/page.tsx` (`inbox-tab.tsx`) requires WebSocket / Socket.io microservice integration. |
-| **Analytics Visual Charts** | `seller-ui` | `kafka-service` stores visits and actions in `shopAnalytics`. Need to connect Recharts graphs in the seller dashboard overview. |
+### 2. 🏪 Merchant Portal (`seller-ui`)
+- **Seller Authentication & Shop Setup**: Merchant onboarding, shop name, bio, address, social links, and cover banner.
+- **Product Management (CRUD)**:
+  - Multi-image uploads via ImageKit.
+  - TipTap rich text WYSIWYG editor for product descriptions.
+  - Size and color variants, tags, warranty details, and inventory stock tracking.
+- **Discount & Coupon Engine**: Create flat and percentage-based promo discount codes with usage limits.
+- **Flash Deals & Events**: Schedule time-bounded promotional campaigns with start and end dates.
+- **Live Analytics Dashboard**:
+  - Real-time shop visits, product views, and cart additions via Kafka event stream.
+  - Visual charts showing visitor locations and device breakdowns.
 
 ---
 
-## 🚀 Getting Started
+### 3. ⚙️ Microservices Backend
+- **API Gateway (`api-gateway`)**:
+  - Reverse proxy routing incoming client requests to respective services.
+  - `express-rate-limit` prevents brute-force and DDoS attacks.
+  - CORS with credential forwarding across localhost ports.
+- **Auth Service (`auth-service`)**:
+  - Dual User & Seller schema models with bcrypt password hashing.
+  - Nodemailer email verification with OTP activation.
+  - Secure HTTP-only refresh tokens and short-lived JWT access tokens.
+  - ImageKit API integration for avatar uploads.
+- **Product Service (`product-service`)**:
+  - MongoDB database operations with high-speed Redis caching.
+  - Live query filtering, text regex matching, category aggregations.
+- **Order Service (`order-service`)**:
+  - **Multi-Vendor Order Splitting**: Single customer checkout decomposed by `shopId` into independent vendor sub-orders.
+  - **Atomic Prisma Transactions (`prisma.$transaction`)**: All-or-nothing execution ensuring inventory deduction, sales tallying, and order creation succeed together.
+  - **Order Cancellation & Stock Rollback**: Auto-replenishment of stock when an order is cancelled.
+  - **Stripe Webhook Handler**: Secure signature validation for `payment_intent.succeeded`.
+- **Kafka Service (`kafka-service`)**:
+  - Background event stream consumer processing `users-event` topics.
+  - Aggregates page views, country geolocation, and device metadata.
+
+---
+
+## 📊 Project Completion Status
+
+| Milestone / Component | Status | Details |
+| :--- | :---: | :--- |
+| **API Gateway & Proxy Routing** | ✅ Complete | Reverse proxy on Port 8080, rate limiter, CORS, cookie forwarding |
+| **Customer & Seller Authentication** | ✅ Complete | Email OTP verification, JWT access/refresh tokens, password recovery |
+| **Profile & Avatar Management** | ✅ Complete | ImageKit CDN avatar upload, address book CRUD with default flags |
+| **Catalog, Products & Offers** | ✅ Complete | Product CRUD, categories, flash deals with live countdown timers |
+| **Param-Driven Live Search** | ✅ Complete | Debounced search with URL synchronization and category filters |
+| **Product Quick View Modal** | ✅ Complete | React Portal (`createPortal`) on `document.body`, full mobile/desktop view |
+| **Cart & Wishlist with Redis Sync** | ✅ Complete | Zustand store, Redis sync, auth login modal gate on Add to Cart |
+| **Dual Checkout (COD & Stripe)** | ✅ Complete | Cash on Delivery + Stripe PaymentIntent card checkout |
+| **Multi-Vendor Order Splitting** | ✅ Complete | Single checkout split into vendor sub-orders with atomic transactions |
+| **Order Tracking Stepper** | ✅ Complete | Live progress: Pending ➔ Processing ➔ Shipped ➔ Delivered |
+| **Responsive Design & Mobile UI** | ✅ Complete | 4-col laptop grid, mobile drawer, snap carousel, transparent scrollbars |
+| **Event Analytics via Kafka** | ✅ Complete | Visitor tracking, shop analytics, and device logging |
+| **Real-Time Customer-Seller Chat** | ⏳ Planned | WebSocket / Socket.io live messaging between buyers and vendors |
+| **Transactional Email Notifications** | ⏳ Planned | Order placement invoice emails and status change alerts |
+| **In-App Notification Center** | ⏳ Planned | Real-time database alerts for orders, offers, and seller messages |
+| **Customer Reviews & Ratings Flow** | ⏳ Planned | Post-delivery star rating and feedback form on product page |
+| **Seller Payouts & Stripe Connect** | ⏳ Planned | Vendor balance withdrawals and payout management |
+| **Super Admin Platform Dashboard** | ⏳ Planned | Platform governance, seller verification, and commission reports |
+
+---
+
+## 🚀 Getting Started & Developer Setup
 
 ### Prerequisites
 - **Node.js**: v20+ or v22+
 - **MongoDB Atlas**: Connection URI with replica set (required for Prisma transactions)
-- **Redis Server**: Local running instance (`localhost:6379`) or Redis Cloud
-- **Stripe Account**: API test keys (`sk_test_...` and `pk_test_...`)
+- **Redis Server**: Local running instance (`redis://127.0.0.1:6379`) or Redis Cloud
+- **Apache Kafka**: Running Kafka broker for analytics events
+- **Stripe Account**: Secret key (`sk_test_...`) and Webhook secret (`whsec_...`)
+- **ImageKit Account**: Public key, private key, and URL endpoint for media uploads
 
 ### 1. Installation
-Clone the repository and install dependencies:
+Clone the repository and install all dependencies:
 ```bash
-git clone <repository-url>
+git clone https://github.com/MuhammadHashim/MultiVendorEcommerce.git
 cd MultiVendorEcommerce
 npm install
 ```
 
-### 2. Environment Setup
+### 2. Environment Configuration
+
 Create `.env` files in the respective app directories:
 
-**`apps/api-gateway/.env`**:
+#### **`apps/api-gateway/.env`**:
 ```env
 PORT=8080
 AUTH_SERVICE_URL=http://localhost:6001
@@ -174,75 +230,114 @@ SELLER_FRONTEND_URL=http://localhost:3001
 REDIS_URL=redis://127.0.0.1:6379
 ```
 
-**`apps/order-service/.env`**:
+#### **`apps/auth-service/.env`**:
+```env
+PORT=6001
+DATABASE_URL="mongodb+srv://<user>:<password>@cluster0.mongodb.net/multivendor"
+REDIS_URL=redis://127.0.0.1:6379
+JWT_SECRET_KEY="your_jwt_secret"
+JWT_REFRESH_TOKEN_KEY="your_refresh_secret"
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT=465
+SMTP_SERVICE="gmail"
+SMTP_MAIL="your_email@gmail.com"
+SMTP_PASSWORD="your_app_password"
+IMAGEKIT_PUBLIC_KEY="public_..."
+IMAGEKIT_PRIVATE_KEY="private_..."
+IMAGEKIT_URL_ENDPOINT="https://ik.imagekit.io/..."
+```
+
+#### **`apps/product-service/.env`**:
+```env
+PORT=6002
+DATABASE_URL="mongodb+srv://<user>:<password>@cluster0.mongodb.net/multivendor"
+REDIS_URL=redis://127.0.0.1:6379
+IMAGEKIT_PUBLIC_KEY="public_..."
+IMAGEKIT_PRIVATE_KEY="private_..."
+IMAGEKIT_URL_ENDPOINT="https://ik.imagekit.io/..."
+```
+
+#### **`apps/order-service/.env`**:
 ```env
 PORT=6004
-DATABASE_URL="mongodb+srv://<username>:<password>@cluster0.mongodb.net/multivendor"
+DATABASE_URL="mongodb+srv://<user>:<password>@cluster0.mongodb.net/multivendor"
 REDIS_URL=redis://127.0.0.1:6379
 STRIPE_SECRET_KEY="sk_test_..."
 STRIPE_WEBHOOK_SECRET="whsec_..."
 ```
 
-### 3. Generate Database Client
+#### **`apps/user-ui/.env.local`**:
+```env
+NEXT_PUBLIC_API_GATEWAY_URL=http://localhost:8080
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+```
+
+#### **`apps/seller-ui/.env.local`**:
+```env
+NEXT_PUBLIC_API_GATEWAY_URL=http://localhost:8080
+```
+
+---
+
+### 3. Generate Prisma Database Client
 ```bash
 npx prisma generate
 ```
 
+---
+
 ### 4. Running the Development Servers
 
-Run all backend microservices and frontends simultaneously with Nx:
+Start all microservices and frontends simultaneously with Nx:
 ```bash
-# Start all microservices and frontends
+# Start all microservices and frontend applications
 npm run dev
 
-# Or start individual applications
+# Or launch individual applications independently:
 npx nx serve api-gateway
 npx nx serve auth-service
 npx nx serve product-service
 npx nx serve order-service
+npx nx serve kafka-service
 npx nx serve user-ui
 npx nx serve seller-ui
 ```
 
-### 5. Order Fulfillment & Lifecycle State Machine
-Orders follow a strict forward lifecycle state machine:
-- **`Pending`**: Order created, awaiting confirmation.
-- **`Processing`**: Order confirmed and in preparation. *(Cannot revert back to Pending)*.
-- **`Shipped`**: Order dispatched to logistics. *(Cannot revert back to Processing or Pending)*.
-- **`Delivered`**: Order fulfilled successfully (Terminal state, payment marked Paid).
-- **`Cancelled`**: Order cancelled. Automatically triggers atomic inventory stock restoration transaction.
+---
+
+## 🧪 Testing the Core Flows
+
+1. **Customer Marketplace Experience**:
+   - Navigate to `http://localhost:3000`.
+   - Hover over any product card and click the **Eye icon (`👁️`)** to open the **Quick View modal** (rendered via React Portal).
+   - Test live search in the header input to verify query synchronization in the URL (`/products?search=watch`).
+2. **Checkout Flow**:
+   - Add items to the cart and navigate to `/cart`.
+   - Apply coupon code `DISCOUNT10` to receive a 10% instant discount.
+   - Select or add a shipping address.
+   - Choose **Cash on Delivery (COD)** or **Pay Online (Stripe)** to complete your order.
+3. **Live Order Tracking**:
+   - Navigate to `http://localhost:3000/profile?tab=orders`.
+   - Observe the live order tracking stepper (`Order Placed` ➔ `Processing` ➔ `Shipped` ➔ `Delivered`).
+4. **Merchant Order Fulfillment**:
+   - Log into the Seller Portal at `http://localhost:3001`.
+   - Review incoming orders under `/dashboard/orders` and manage fulfillment stages.
 
 ---
 
-## 📊 Project Completion Status
+## 🔮 Future Roadmap
 
-| Milestone / Component | Status | Details |
-|---|:---:|---|
-| **API Gateway & Routing** | ✅ Completed | Redis caching, rate limiting, CORS, reverse proxy |
-| **Auth Service (User & Seller)** | ✅ Completed | JWT, refresh token cookies, OTP mail verification, Stripe Connect |
-| **Catalog & Products Service** | ✅ Completed | CRUD, ImageKit upload, AI enhancement, Quill editor, categories |
-| **Orders & Checkout Service** | ✅ Completed | COD, Stripe Connect payment intent, multi-shop order splitting |
-| **Order Lifecycle State Machine** | ✅ Completed | Forward-only status validation & atomic inventory recovery |
-| **Analytics & Kafka Service** | ✅ Completed | Kafka event stream, user visits, device and country analytics |
-| **Seller Dashboard & Analytics** | ✅ Completed | Recharts spline curve, device donut, React Simple Maps world map |
-| **Seller Orders Management** | ✅ Completed | Live search, status filters, lifecycle status dropdown |
-| **Customer Storefront (`user-ui`)**| ✅ Completed | Home, faceted search, product details, cart, checkout, profile |
-| **Product Reviews Submission UI** | ⏳ Remaining | Customer review modal on product page & delivered orders |
-| **Order Tracking Stepper for Buyers**| ⏳ Remaining | Visual progress bar on buyer profile order card |
-| **PDF Invoices / Email Receipts** | ⏳ Remaining | Downloadable invoice and fulfillment emails to buyers |
-| **Super Admin Platform Portal** | ⏳ Remaining | Platform owner panel for approving sellers and global stats |
+```
+├── 1. Real-Time Chat (Socket.io)       ➔ Direct messaging between buyers and store owners
+├── 2. Transactional Email Alerts        ➔ Order confirmation invoices & shipping update notifications
+├── 3. In-App Notification Center        ➔ Live database-backed alerts in buyer & seller headers
+├── 4. Customer Product Reviews Flow     ➔ Post-delivery star ratings, photo reviews, and badges
+├── 5. Seller Payouts & Stripe Connect   ➔ Merchant balance withdrawals and automated payout transfers
+└── 6. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
+```
 
 ---
 
-## 🛠️ Testing the Checkout Flow
+## 📄 License
 
-1. Open **Customer Storefront** at `http://localhost:3000`.
-2. Register or log in to a customer account.
-3. Add products to cart and proceed to `/cart`.
-4. Select or add a shipping address.
-5. Choose payment method:
-   - **Cash on Delivery (COD)**: Click **"Confirm Order"** for instant order creation.
-   - **Pay Online**: Click **"Pay Online"**, confirm the test card popup, and the system executes `createPaymentSession` ➔ `createPaymentIntent` ➔ `verifyPaymentAndCreateOrder` with atomic rollback guards.
-6. Check your orders in `http://localhost:3000/profile` under the **Orders** tab!
-7. Switch to **Seller Portal** (`http://localhost:3001/dashboard/orders`) to fulfill the order through the forward lifecycle (`Pending` ➔ `Processing` ➔ `Shipped` ➔ `Delivered`).
-
+This project is licensed under the MIT License — see the LICENSE file for details.

@@ -16,8 +16,8 @@ export default function Footer() {
     <footer className="w-full bg-[#0a0f1d] text-slate-300 font-poppins border-t border-slate-800/80 mt-16">
       {/* 1. Value Proposition Trust Bar */}
       <div className="border-b border-slate-800/60">
-        <div className="w-[88%] max-w-7xl mx-auto py-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
+        <div className="w-[92%] sm:w-[88%] max-w-7xl mx-auto py-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6">
             <div className="flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" />

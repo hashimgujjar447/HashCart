@@ -285,13 +285,13 @@ const CartPage = () => {
   };
 
   return (
-    <div className="bg-[#f8f9fa] min-h-screen py-10 font-poppins">
-      <div className="w-[92%] sm:w-[88%] max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+    <div className="bg-[#f8f9fa] min-h-screen py-5 sm:py-10 font-poppins">
+      <div className="w-full px-3.5 sm:px-6 md:w-[90%] max-w-7xl mx-auto">
+        <div className="mb-4 sm:mb-8">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
             Shopping Cart
           </h1>
-          <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-1.5">
+          <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-1 sm:mt-1.5">
             <Link href="/" className="hover:text-blue-600 transition-colors">
               Home
             </Link>
@@ -365,78 +365,151 @@ const CartPage = () => {
                     return (
                       <div
                         key={item.id}
-                        className="p-4 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-center hover:bg-gray-50/50 transition-colors"
+                        className="transition-colors hover:bg-gray-50/50"
                       >
-                        <div className="col-span-6 flex items-center gap-4">
-                          <div className="w-16 h-16 bg-gray-50 rounded-xl p-2 flex items-center justify-center shrink-0 border border-gray-100 overflow-hidden">
-                            <img
-                              src={item.image || '/placeholder-product.png'}
-                              alt={item.title}
-                              className="w-full h-full object-contain"
-                            />
+                        {/* Mobile View (< md) */}
+                        <div className="p-3.5 sm:p-4 md:hidden space-y-3">
+                          <div className="flex gap-3">
+                            {/* Product Thumbnail */}
+                            <div className="w-16 h-16 bg-gray-50 rounded-xl p-1.5 flex items-center justify-center shrink-0 border border-gray-100 overflow-hidden">
+                              <img
+                                src={item.image || '/placeholder-product.png'}
+                                alt={item.title}
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
+
+                            {/* Details & Delete */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between gap-2">
+                                <Link
+                                  href={`/product/${item.slug || item.id}`}
+                                  className="font-semibold text-xs text-gray-900 hover:text-blue-600 transition-colors line-clamp-2"
+                                >
+                                  {item.title}
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemove(item.id)}
+                                  className="text-gray-400 hover:text-rose-600 p-1 -mr-1 transition-colors cursor-pointer shrink-0"
+                                  title="Remove item"
+                                  aria-label="Remove item"
+                                >
+                                  <X size={15} />
+                                </button>
+                              </div>
+                              <span className="text-xs text-gray-400 mt-0.5 block">
+                                Unit: ${price.toFixed(2)}
+                              </span>
+                            </div>
                           </div>
-                          <div>
-                            <Link
-                              href={`/product/${item.slug || item.id}`}
-                              className="font-semibold text-xs sm:text-sm text-gray-900 hover:text-blue-600 transition-colors line-clamp-2"
-                            >
-                              {item.title}
-                            </Link>
-                            <span className="text-xs text-gray-400 mt-0.5 block">
-                              Unit: ${price.toFixed(2)}
+
+                          {/* Mobile Bottom: Stepper on Left, Subtotal on Right */}
+                          <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                            <div className="inline-flex items-center border border-gray-200 rounded-lg bg-white overflow-hidden shadow-xs">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateCartQuantity(item.id, 'decrease')
+                                }
+                                className="p-1.5 hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
+                                aria-label="Decrease quantity"
+                              >
+                                <Minus size={13} />
+                              </button>
+                              <span className="px-3 text-xs font-bold text-gray-800">
+                                {qty}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateCartQuantity(item.id, 'increase')
+                                }
+                                className="p-1.5 hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
+                                aria-label="Increase quantity"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            </div>
+
+                            <div className="text-right">
+                              <span className="text-[11px] text-gray-400 mr-1.5">
+                                Subtotal:
+                              </span>
+                              <span className="text-sm font-extrabold text-gray-900">
+                                ${(price * qty).toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Desktop View (>= md) */}
+                        <div className="hidden md:grid grid-cols-12 gap-4 items-center p-6">
+                          <div className="col-span-6 flex items-center gap-4">
+                            <div className="w-16 h-16 bg-gray-50 rounded-xl p-2 flex items-center justify-center shrink-0 border border-gray-100 overflow-hidden">
+                              <img
+                                src={item.image || '/placeholder-product.png'}
+                                alt={item.title}
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
+                            <div>
+                              <Link
+                                href={`/product/${item.slug || item.id}`}
+                                className="font-semibold text-sm text-gray-900 hover:text-blue-600 transition-colors line-clamp-2"
+                              >
+                                {item.title}
+                              </Link>
+                              <span className="text-xs text-gray-400 mt-0.5 block">
+                                Unit: ${price.toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="col-span-2 text-center">
+                            <span className="text-sm font-bold text-gray-900">
+                              ${(price * qty).toFixed(2)}
                             </span>
                           </div>
-                        </div>
 
-                        <div className="col-span-2 md:text-center flex md:block items-center justify-between">
-                          <span className="text-xs text-gray-400 md:hidden">
-                            Subtotal:
-                          </span>
-                          <span className="text-xs sm:text-sm font-bold text-gray-900">
-                            ${(price * qty).toFixed(2)}
-                          </span>
-                        </div>
+                          <div className="col-span-2 flex justify-center items-center">
+                            <div className="inline-flex items-center border border-gray-200 rounded-lg bg-white overflow-hidden shadow-xs">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateCartQuantity(item.id, 'decrease')
+                                }
+                                className="p-1.5 hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
+                                aria-label="Decrease quantity"
+                              >
+                                <Minus size={13} />
+                              </button>
+                              <span className="px-3 text-xs font-bold text-gray-800">
+                                {qty}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateCartQuantity(item.id, 'increase')
+                                }
+                                className="p-1.5 hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
+                                aria-label="Increase quantity"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            </div>
+                          </div>
 
-                        <div className="col-span-2 flex md:justify-center items-center justify-between">
-                          <span className="text-xs text-gray-400 md:hidden">
-                            Quantity:
-                          </span>
-                          <div className="inline-flex items-center border border-gray-200 rounded-lg bg-white overflow-hidden shadow-xs">
+                          <div className="col-span-2 flex items-center justify-end">
                             <button
                               type="button"
-                              onClick={() =>
-                                updateCartQuantity(item.id, 'decrease')
-                              }
-                              className="p-1.5 hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
-                              aria-label="Decrease quantity"
+                              onClick={() => handleRemove(item.id)}
+                              className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-rose-600 transition-colors cursor-pointer p-1"
                             >
-                              <Minus size={13} />
-                            </button>
-                            <span className="px-3 text-xs font-bold text-gray-800">
-                              {qty}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateCartQuantity(item.id, 'increase')
-                              }
-                              className="p-1.5 hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
-                              aria-label="Increase quantity"
-                            >
-                              <Plus size={13} />
+                              <X size={14} />
+                              <span>Remove</span>
                             </button>
                           </div>
-                        </div>
-
-                        <div className="col-span-2 flex items-center justify-end">
-                          <button
-                            type="button"
-                            onClick={() => handleRemove(item.id)}
-                            className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-rose-600 transition-colors cursor-pointer p-1"
-                          >
-                            <X size={14} />
-                            <span>Remove</span>
-                          </button>
                         </div>
                       </div>
                     );
@@ -446,7 +519,7 @@ const CartPage = () => {
             </div>
 
             {/* Order Summary & Checkout Box */}
-            <div className="lg:col-span-4 bg-white rounded-2xl border border-gray-100 shadow-xs p-5 sm:p-6 space-y-5">
+            <div className="lg:col-span-4 bg-white rounded-2xl border border-gray-100 shadow-xs p-4 sm:p-6 space-y-4 sm:space-y-5">
               <h2 className="text-base font-bold text-gray-900 pb-3 border-b border-gray-100">
                 Order Summary
               </h2>
@@ -534,18 +607,55 @@ const CartPage = () => {
                 {loadingAddresses ? (
                   <div className="h-10 bg-gray-100 rounded-lg animate-pulse" />
                 ) : addresses.length > 0 ? (
-                  <select
-                    value={selectedAddressId}
-                    onChange={(e) => setSelectedAddressId(e.target.value)}
-                    className="w-full border border-gray-200 rounded-lg p-2.5 text-xs text-gray-800 bg-white outline-none focus:border-blue-600 transition-all cursor-pointer truncate"
-                  >
-                    {addresses.map((addr) => (
-                      <option key={addr.id} value={addr.id}>
-                        {addr.type} — {addr.street}, {addr.city} ({addr.country}
-                        )
-                      </option>
-                    ))}
-                  </select>
+                  <>
+                    <select
+                      value={selectedAddressId}
+                      onChange={(e) => setSelectedAddressId(e.target.value)}
+                      className="w-full max-w-full border border-gray-200 rounded-lg p-2.5 text-xs text-gray-800 bg-white outline-none focus:border-blue-600 transition-all cursor-pointer truncate overflow-hidden"
+                    >
+                      {addresses.map((addr) => {
+                        const streetShort =
+                          addr.street.length > 24
+                            ? `${addr.street.slice(0, 24)}…`
+                            : addr.street;
+                        return (
+                          <option
+                            key={addr.id}
+                            value={addr.id}
+                            title={`${addr.type} — ${addr.street}, ${addr.city} (${addr.country})`}
+                          >
+                            {addr.type} — {streetShort}, {addr.city}
+                          </option>
+                        );
+                      })}
+                    </select>
+
+                    {/* Selected Address Preview */}
+                    {(() => {
+                      const sel =
+                        addresses.find((a) => a.id === selectedAddressId) ||
+                        addresses[0];
+                      if (!sel) return null;
+                      return (
+                        <div className="mt-2 p-2.5 bg-gray-50 border border-gray-100 rounded-lg text-[11px] text-gray-600 space-y-0.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-gray-800">
+                              {sel.name || user?.name || 'Recipient'}
+                            </span>
+                            <span className="text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-medium">
+                              {sel.type}
+                            </span>
+                          </div>
+                          <p className="text-gray-600 line-clamp-1 break-words">
+                            {sel.street}
+                          </p>
+                          <p className="text-gray-500">
+                            {sel.city}, {sel.country}
+                          </p>
+                        </div>
+                      );
+                    })()}
+                  </>
                 ) : (
                   <button
                     type="button"

@@ -138,8 +138,8 @@ const ProfileContent = () => {
   const isProfileIncomplete = !user?.avatar?.url || !user?.phone_number;
 
   return (
-    <div className="bg-[#f8f9fa] min-h-screen py-10 font-poppins">
-      <div className="w-[90%] max-w-6xl mx-auto">
+    <div className="bg-[#f8f9fa] min-h-screen py-6 sm:py-10 font-poppins">
+      <div className="w-full px-3.5 sm:px-6 md:w-[90%] max-w-6xl mx-auto">
 
         {/* ── Breadcrumb ──────────────────────────────────────────────── */}
         <nav className="flex items-center gap-1.5 text-xs text-gray-400 mb-6">
@@ -179,17 +179,19 @@ const ProfileContent = () => {
         )}
 
         {/* ── Welcome Header ───────────────────────────────────────────── */}
-        <div className="text-center mb-6">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight flex items-center justify-center gap-2">
-            <span>Welcome back,</span>
-            <span className="text-blue-600">{displayName}</span>
-            <span className="text-2xl">👋</span>
+        <div className="text-center mb-6 px-2">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight leading-snug">
+            Welcome back,{' '}
+            <span className="text-blue-600 block sm:inline mt-0.5 sm:mt-0">
+              {displayName}
+            </span>{' '}
+            👋
           </h1>
         </div>
 
         {/* ── Profile Completion Banner ────────────────────────────────── */}
         {isProfileIncomplete && noticeParam !== 'add_address' && (
-          <div className="mb-6 flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-5 py-3.5">
+          <div className="mb-6 flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 sm:px-5 py-3.5">
             <AlertCircle size={18} className="text-amber-500 shrink-0" />
             <p className="text-xs text-amber-700 font-medium flex-1">
               Complete your profile to get the best experience — add a photo and phone number.
@@ -205,7 +207,7 @@ const ProfileContent = () => {
         )}
 
         {/* ── Stat Cards ──────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-5 mb-6 sm:mb-8">
           {/* Total Orders — Blue */}
           <div className="bg-white rounded-xl border border-gray-200/80 p-5 shadow-xs flex items-center justify-between border-l-4 border-l-blue-500">
             <div>
@@ -335,7 +337,7 @@ const ProfileContent = () => {
           </aside>
 
           {/* Right Main Content */}
-          <main className="lg:col-span-8 xl:col-span-9 bg-white rounded-xl border border-gray-200/80 p-6 sm:p-8 shadow-xs min-h-[460px]">
+          <main className="lg:col-span-8 xl:col-span-9 bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-8 shadow-xs min-h-[460px]">
             {activeTab === 'profile' && (
               <ProfileTab user={user} refetchUser={refetchUser} />
             )}

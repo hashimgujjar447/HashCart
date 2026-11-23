@@ -1,17 +1,40 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { navItems } from '@/config/constants';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useStore } from '@/store';
+import {
+  Menu,
+  ChevronDown,
+  Heart,
+  ShoppingCart,
+  User,
+  ChevronRight,
+} from 'lucide-react';
 
 type props = {
   user: any;
   isLoading: boolean;
 };
 
+const CATEGORIES = [
+  'Electronics',
+  'Fashion',
+  'Home & Kitchen',
+  'Beauty & Personal Care',
+  'Sports & Outdoors',
+  'Books',
+  'Toys & Games',
+  'Health & Wellness',
+];
+
 const HeaderBottom = ({ user, isLoading }: props) => {
   const [isSticky, setIsSticky] = useState(false);
+  const [isDeptOpen, setIsDeptOpen] = useState(false);
   const { cart, wishList } = useStore();
+  const pathname = usePathname();
+  const deptRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -21,89 +44,112 @@ const HeaderBottom = ({ user, isLoading }: props) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (deptRef.current && !deptRef.current.contains(e.target as Node)) {
+        setIsDeptOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   return (
     <div
-      className={`w-full transition-all duration-300 font-poppins ${
+      className={`hidden md:block w-full transition-all duration-300 font-poppins ${
         isSticky
-          ? 'fixed top-0 left-0 right-0 z-50 bg-white shadow-sm border-b border-gray-100 py-2'
+          ? 'fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100 py-2'
           : 'bg-white border-t border-gray-100'
       }`}
     >
-      <div className="w-[88%] max-w-7xl mx-auto flex items-center justify-between">
-        {/* Left: All Departments Button */}
-        <div className="relative">
+      <div className="w-[92%] sm:w-[88%] max-w-7xl mx-auto flex items-center justify-between">
+        {/* Left: All Departments Button & Dropdown */}
+        <div ref={deptRef} className="relative">
           <button
             type="button"
-            className="flex items-center gap-3 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-t-md transition-colors cursor-pointer"
+            onClick={() => setIsDeptOpen(!isDeptOpen)}
+            className="flex items-center gap-3 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs sm:text-sm rounded-t-md transition-colors cursor-pointer shadow-xs"
           >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
+            <Menu className="w-4 h-4" />
             <span>All Departments</span>
-            <svg
-              className="w-4 h-4 ml-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M19 9l-7 7-7-7"
-              />
-            </svg>
+            <ChevronDown
+              className={`w-4 h-4 ml-3 transition-transform duration-200 ${
+                isDeptOpen ? 'rotate-180' : ''
+              }`}
+            />
           </button>
+
+          {/* Departments Dropdown */}
+          {isDeptOpen && (
+            <div className="absolute top-full left-0 w-64 bg-white rounded-b-2xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in zoom-in-95">
+              <div className="px-4 py-2 border-b border-gray-50 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                Browse Categories
+              </div>
+              {CATEGORIES.map((cat) => (
+                <Link
+                  key={cat}
+                  href={`/products?category=${encodeURIComponent(cat)}`}
+                  onClick={() => setIsDeptOpen(false)}
+                  className="flex items-center justify-between px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors group"
+                >
+                  <span>{cat}</span>
+                  <ChevronRight
+                    size={14}
+                    className="text-gray-300 group-hover:text-blue-600 transition-colors"
+                  />
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Center: Navigation Links */}
-        <nav className="flex items-center gap-8">
-          {navItems?.map((item, index) => (
-            <Link
-              key={index}
-              href={item.href}
-              className="text-sm font-semibold text-gray-800 hover:text-blue-600 transition-colors"
-            >
-              {item.title}
-            </Link>
-          ))}
+        <nav className="flex items-center gap-6 lg:gap-8">
+          {navItems?.map((item, index) => {
+            const isActive =
+              item.href === '/'
+                ? pathname === '/'
+                : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={index}
+                href={item.href}
+                className={`text-xs sm:text-sm font-semibold transition-colors py-2 relative ${
+                  isActive
+                    ? 'text-blue-600'
+                    : 'text-gray-700 hover:text-blue-600'
+                }`}
+              >
+                {item.title}
+                {isActive && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+                )}
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* Right: User / Wishlist / Cart (Only on sticky scroll as in reference) */}
+        {/* Right: Sticky User / Wishlist / Cart */}
         {isSticky && (
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4 lg:gap-5">
             <Link
               href={`${user?.id ? '/profile' : '/login'}`}
               className="flex items-center gap-2"
             >
-              <div className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-600">
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+              <div className="w-7 h-7 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 overflow-hidden">
+                {user?.avatar?.url ? (
+                  <img
+                    src={user.avatar.url}
+                    alt={user.name}
+                    className="w-full h-full object-cover"
                   />
-                </svg>
+                ) : (
+                  <User className="w-3.5 h-3.5" />
+                )}
               </div>
               <div className="flex flex-col text-left leading-tight">
-                <span className="text-[11px] text-gray-400">Hello,</span>
-                <span className="text-xs font-bold text-gray-800">
+                <span className="text-[10px] text-gray-400">Hello,</span>
+                <span className="text-xs font-bold text-gray-800 max-w-[90px] truncate">
                   {!isLoading && user ? user.name : 'Sign In'}
                 </span>
               </div>
@@ -112,45 +158,27 @@ const HeaderBottom = ({ user, isLoading }: props) => {
             <Link
               href="/wishlist"
               className="relative p-1 text-gray-700 hover:text-blue-600 transition-colors"
+              title="Wishlist"
             >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.8"
-                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                />
-              </svg>
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                {wishList.length}
-              </span>
+              <Heart className="w-5 h-5" />
+              {wishList.length > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                  {wishList.length}
+                </span>
+              )}
             </Link>
 
             <Link
               href="/cart"
               className="relative p-1 text-gray-700 hover:text-blue-600 transition-colors"
+              title="Cart"
             >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.8"
-                  d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                />
-              </svg>
-              <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                {cart.length}
-              </span>
+              <ShoppingCart className="w-5 h-5" />
+              {cart.length > 0 && (
+                <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                  {cart.length}
+                </span>
+              )}
             </Link>
           </div>
         )}

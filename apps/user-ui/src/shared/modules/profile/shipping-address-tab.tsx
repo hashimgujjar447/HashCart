@@ -88,12 +88,12 @@ const ShippingAddressTab: React.FC<ShippingAddressTabProps> = ({
 
   return (
     <div>
-      <div className="flex items-center justify-between pb-5 border-b border-gray-100 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 sm:pb-5 border-b border-gray-100 mb-6">
         <div>
-          <h2 className="text-xl font-bold text-gray-900 tracking-tight">
+          <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
             Shipping Address
           </h2>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-gray-500 mt-0.5 sm:mt-1">
             Manage your delivery addresses for quick checkout.
           </p>
         </div>
@@ -101,7 +101,7 @@ const ShippingAddressTab: React.FC<ShippingAddressTabProps> = ({
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg transition-colors cursor-pointer shadow-xs"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-xl sm:rounded-lg transition-colors cursor-pointer shadow-xs shrink-0"
         >
           <Plus size={15} />
           <span>Add New Address</span>
@@ -185,10 +185,10 @@ const ShippingAddressTab: React.FC<ShippingAddressTabProps> = ({
                   </div>
                 </div>
 
-                <h3 className="font-bold text-gray-900 text-sm mb-1">
+                <h3 className="font-bold text-gray-900 text-sm mb-1 break-words">
                   {addr.name}
                 </h3>
-                <div className="text-xs text-gray-600 space-y-1">
+                <div className="text-xs text-gray-600 space-y-1 break-words">
                   <p>{addr.street}</p>
                   <p>
                     {addr.city}, {addr.zipCode}

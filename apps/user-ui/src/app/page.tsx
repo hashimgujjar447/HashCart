@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import axiosInstance from '@/utils/axiosInstance';
@@ -16,9 +16,19 @@ import {
   RotateCcw,
   Headphones,
   ShoppingBag,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 const HomePage = () => {
+  const shopsScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollShops = (direction: 'left' | 'right') => {
+    if (shopsScrollRef.current) {
+      const scrollAmount = direction === 'left' ? -290 : 290;
+      shopsScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
   // 1. Fetch Suggested Products
   const {
     data: productsData,
@@ -89,17 +99,17 @@ const HomePage = () => {
           </div>
 
           {isOffersLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
-              {[1, 2, 3, 4, 5].map((i) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-5 sm:gap-6">
+              {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className="h-[340px] bg-white rounded-2xl border border-slate-200/70 animate-pulse"
+                  className="h-[360px] bg-white rounded-2xl border border-slate-200/70 animate-pulse"
                 />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
-              {offerProducts.slice(0, 5).map((product: any) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-5 sm:gap-6">
+              {offerProducts.slice(0, 4).map((product: any) => (
                 <ProductCard key={product.id} data={product} isEvent={true} />
               ))}
             </div>
@@ -120,32 +130,63 @@ const HomePage = () => {
                 Featured Marketplace Shops
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Discover curated collections directly from our highest-rated merchant stores
+                Discover curated collections directly from our highest-rated
+                merchant stores
               </p>
             </div>
 
-            <Link
-              href="/shops"
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline inline-flex items-center gap-1 self-start sm:self-auto shrink-0"
-            >
-              <span>Explore All Shops</span>
-              <ArrowRight size={13} />
-            </Link>
+            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+              {/* Mobile Carousel Arrows */}
+              <div className="flex items-center gap-1 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => scrollShops('left')}
+                  className="w-7 h-7 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-slate-600 hover:text-blue-600 cursor-pointer"
+                  aria-label="Scroll left"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollShops('right')}
+                  className="w-7 h-7 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-slate-600 hover:text-blue-600 cursor-pointer"
+                  aria-label="Scroll right"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+
+              <Link
+                href="/shops"
+                className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline inline-flex items-center gap-1 shrink-0"
+              >
+                <span>Explore All Shops</span>
+                <ArrowRight size={13} />
+              </Link>
+            </div>
           </div>
 
           {isShopsLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1">
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className="h-64 bg-white rounded-2xl border border-slate-200/70 animate-pulse"
+                  className="min-w-[260px] sm:min-w-0 flex-1 h-64 bg-white rounded-2xl border border-slate-200/70 animate-pulse shrink-0 sm:shrink"
                 />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-              {shops.slice(0, 4).map((shop) => (
-                <ShopCard key={shop.id} shop={shop} />
+            <div
+              ref={shopsScrollRef}
+              className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 overflow-x-auto pb-3 pt-1 scroll-smooth snap-x snap-mandatory"
+            >
+              {shops.slice(0, 6).map((shop) => (
+                <div
+                  key={shop.id}
+                  className="min-w-[260px] max-w-[290px] sm:min-w-0 sm:max-w-none flex-1 snap-start shrink-0 sm:shrink"
+                >
+                  <ShopCard shop={shop} />
+                </div>
               ))}
             </div>
           )}
@@ -180,13 +221,13 @@ const HomePage = () => {
         </div>
 
         {isProductsLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
-            {Array.from({ length: 10 }).map((_, index) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-5 sm:gap-6">
+            {Array.from({ length: 8 }).map((_, index) => (
               <div
                 key={index}
-                className="w-full min-h-[320px] bg-white rounded-2xl p-3 border border-slate-200/70 shadow-xs flex flex-col justify-between animate-pulse"
+                className="w-full min-h-[340px] bg-white rounded-2xl p-3 border border-slate-200/70 shadow-xs flex flex-col justify-between animate-pulse"
               >
-                <div className="w-full h-[180px] bg-slate-100 rounded-xl mb-3" />
+                <div className="w-full h-[220px] bg-slate-100 rounded-xl mb-3" />
                 <div className="space-y-2">
                   <div className="h-3 bg-slate-200 rounded w-1/3" />
                   <div className="h-4 bg-slate-200 rounded w-3/4" />
@@ -218,7 +259,7 @@ const HomePage = () => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-5 sm:gap-6">
             {products.map((product: any) => (
               <ProductCard key={product.id} data={product} />
             ))}

@@ -125,8 +125,73 @@ const OrderTrackingStepper: React.FC<OrderTrackingStepperProps> = ({
         </span>
       </div>
 
-      {/* Stepper track & nodes */}
-      <div className="relative py-2">
+      {/* ── Mobile Vertical Stepper (screens < 640px) ── */}
+      <div className="sm:hidden space-y-3 py-1">
+        {TRACKING_STEPS.map((step, index) => {
+          const Icon = step.icon;
+          const isCompleted = index < currentStep;
+          const isActive = index === currentStep;
+          const isLast = index === TRACKING_STEPS.length - 1;
+
+          return (
+            <div key={step.id} className="flex items-start gap-3 relative">
+              {/* Vertical connecting line */}
+              {!isLast && (
+                <div
+                  className={`absolute left-4 top-8 bottom-0 w-0.5 -ml-[1px] transition-colors duration-300 ${
+                    index < currentStep ? 'bg-blue-600' : 'bg-gray-200'
+                  }`}
+                  style={{ height: 'calc(100% + 4px)' }}
+                />
+              )}
+
+              {/* Node Circle */}
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 z-10 transition-all duration-300 ${
+                  isCompleted
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : isActive
+                    ? 'bg-blue-600 text-white shadow-md ring-4 ring-blue-100 scale-105'
+                    : 'bg-white text-gray-400 border-2 border-gray-200 shadow-2xs'
+                }`}
+              >
+                {isCompleted ? (
+                  <CheckCircle2 size={16} className="stroke-[2.5] text-white" />
+                ) : (
+                  <Icon
+                    size={15}
+                    className={isActive ? 'animate-pulse text-white' : 'text-gray-400'}
+                  />
+                )}
+              </div>
+
+              {/* Content Label */}
+              <div className="flex-1 min-w-0 pb-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h5
+                    className={`text-xs font-bold leading-tight ${
+                      isCompleted || isActive ? 'text-gray-900' : 'text-gray-400'
+                    }`}
+                  >
+                    {step.title}
+                  </h5>
+                  {isActive && (
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-100 text-blue-700 uppercase tracking-wider shrink-0">
+                      Current
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  {step.sublabel}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ── Desktop & Tablet Horizontal Stepper (screens >= 640px) ── */}
+      <div className="hidden sm:block relative py-2">
         {/* Background gray baseline connecting node centers */}
         <div className="absolute top-5 sm:top-6 left-[12%] right-[12%] h-1 bg-gray-200 rounded-full z-0" />
 

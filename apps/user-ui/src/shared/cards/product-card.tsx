@@ -159,9 +159,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <>
-      <div className="w-full max-w-[280px] sm:max-w-none mx-auto bg-white rounded-3xl relative shadow-xs hover:shadow-xl transition-all duration-300 border border-slate-200/90 hover:border-blue-200 p-3 sm:p-3.5 flex flex-col justify-between group hover:-translate-y-1">
+      <div className="w-full max-w-md sm:max-w-none mx-auto bg-white rounded-2xl sm:rounded-3xl relative shadow-xs hover:shadow-xl transition-all duration-300 border border-slate-200/90 hover:border-blue-200 p-3.5 sm:p-4 flex flex-col justify-between group hover:-translate-y-1">
         {/* Image Container with Rounded Corners & Full-width presentation */}
-        <div className="w-full h-[210px] sm:h-[230px] md:h-[240px] bg-slate-100/90 rounded-2xl overflow-hidden relative">
+        <div className="w-full h-[240px] sm:h-[220px] md:h-[240px] lg:h-[250px] xl:h-[260px] bg-slate-100/90 rounded-xl sm:rounded-2xl overflow-hidden relative">
           <Link
             href={`/product/${product?.slug || product?.id}`}
             className="w-full h-full block relative"
@@ -292,9 +292,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
         </div>
-
-        {open && <ProductDetailsCard data={product} setOpen={setOpen} />}
       </div>
+
+      {open && <ProductDetailsCard data={product} setOpen={setOpen} />}
       <LoginRequiredModal
         isOpen={showLoginModal}
         onClose={() => setShowLoginModal(false)}

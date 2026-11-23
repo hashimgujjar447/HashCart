@@ -340,12 +340,12 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
         </nav>
 
         {/* 2. Main Product Hero Showcase Card */}
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-8 lg:p-10 mb-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        <div className="bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200/80 p-4 sm:p-8 lg:p-10 mb-8 sm:mb-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-start">
             {/* ── LEFT: Product Visual Gallery ── */}
             <div className="lg:col-span-7 flex flex-col">
               {/* Main Image Showcase */}
-              <div className="relative w-full h-[400px] sm:h-[480px] lg:h-[520px] rounded-2xl bg-gradient-to-b from-slate-50/80 to-slate-100/40 border border-slate-200/80 flex items-center justify-center p-6 overflow-hidden group shadow-inner">
+              <div className="relative w-full h-[290px] sm:h-[420px] md:h-[480px] lg:h-[520px] rounded-xl sm:rounded-2xl bg-gradient-to-b from-slate-50/80 to-slate-100/40 border border-slate-200/80 flex items-center justify-center p-4 sm:p-6 overflow-hidden group shadow-inner">
                 <img
                   src={activeImageUrl}
                   alt={product.title}
@@ -407,7 +407,7 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                       key={idx}
                       type="button"
                       onClick={() => setSelectedImage(idx)}
-                      className={`relative w-20 h-20 rounded-xl border p-1 shrink-0 bg-white cursor-pointer transition-all overflow-hidden ${
+                      className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl border p-1 shrink-0 bg-white cursor-pointer transition-all overflow-hidden ${
                         selectedImage === idx
                           ? 'border-blue-600 ring-2 ring-blue-600/30 shadow-md scale-102'
                           : 'border-slate-200 hover:border-slate-400 opacity-75 hover:opacity-100'
@@ -600,20 +600,20 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                 )}
 
                 {/* Quantity Stepper & Add to Cart Controls */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
+                <div className="space-y-3 sm:space-y-3.5">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
                     {/* Stepper */}
-                    <div className="flex items-center border border-slate-200 rounded-xl bg-white shadow-2xs p-1">
+                    <div className="flex items-center h-11 sm:h-12 border border-slate-200 rounded-xl bg-white shadow-2xs px-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                         disabled={quantity <= 1}
-                        className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-30 cursor-pointer transition-colors"
+                        className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-30 cursor-pointer transition-colors"
                         aria-label="Decrease quantity"
                       >
-                        <Minus size={15} />
+                        <Minus size={14} />
                       </button>
-                      <span className="w-10 text-center font-bold text-sm text-slate-900">
+                      <span className="w-8 sm:w-10 text-center font-bold text-xs sm:text-sm text-slate-900 select-none">
                         {quantity}
                       </span>
                       <button
@@ -624,10 +624,10 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                           )
                         }
                         disabled={quantity >= product.stock}
-                        className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-30 cursor-pointer transition-colors"
+                        className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-30 cursor-pointer transition-colors"
                         aria-label="Increase quantity"
                       >
-                        <Plus size={15} />
+                        <Plus size={14} />
                       </button>
                     </div>
 
@@ -636,7 +636,7 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                       type="button"
                       onClick={handleAddToCart}
                       disabled={product.stock <= 0}
-                      className={`flex-1 flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-white font-bold text-sm tracking-wide shadow-md transition-all cursor-pointer ${
+                      className={`flex-1 h-11 sm:h-12 flex items-center justify-center gap-2 px-3 sm:px-6 rounded-xl text-white font-bold text-xs sm:text-sm tracking-wide shadow-md transition-all cursor-pointer whitespace-nowrap ${
                         product.stock <= 0
                           ? 'bg-slate-300 cursor-not-allowed shadow-none'
                           : addedSuccess
@@ -646,12 +646,12 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                     >
                       {addedSuccess ? (
                         <>
-                          <Check size={18} />
+                          <Check size={16} />
                           <span>Added to Cart!</span>
                         </>
                       ) : (
                         <>
-                          <ShoppingBag size={18} />
+                          <ShoppingBag size={16} />
                           <span>Add to Cart</span>
                         </>
                       )}
@@ -663,7 +663,7 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                     type="button"
                     onClick={handleBuyNow}
                     disabled={product.stock <= 0}
-                    className="w-full flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-full h-11 sm:h-12 flex items-center justify-center gap-2 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Zap size={14} className="text-amber-400" />
                     <span>Instant Checkout • Buy Now</span>
@@ -1176,7 +1176,7 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                 <ArrowRight size={13} />
               </Link>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-5 sm:gap-6">
               {recommendedProducts.map((p: Product) => (
                 <ProductCard key={p.id} product={p} />
               ))}
