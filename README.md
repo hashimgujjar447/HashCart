@@ -134,6 +134,39 @@ d:/MultiVendorEcommerce/
 
 ---
 
+### 🌟 Verified Buyer Reviews & Rating Engine
+HashCart implements a production-grade, anti-fake review system with zero tolerance for unverified feedback:
+- **Strict Anti-Fake Verification Guard**:
+  - The backend queries MongoDB for the authenticated user's order history to verify whether an order containing the target `productId` or `shopId` exists with status **`Delivered`** or **`Completed`**.
+  - Any review submission attempt without a delivered order is rejected with HTTP `403 Forbidden`.
+  - Customers cannot review products they have cancelled, refunded, or only placed in `Pending`/`Processing` states.
+- **Dual UI Entrypoints for Shoppers**:
+  1. **My Orders Dashboard (`/profile?tab=orders`)**:
+     - Whenever an order transitions to `Delivered`, each line item reveals an individual **`★ Review`** button, accompanied by a primary **`★ Rate & Review Product`** button at the footer of the order card.
+     - Clicking the button opens the modal pre-configured with that order's vendor and product metadata.
+  2. **Single Product Details Page (`/product/[slug]`)**:
+     - Automatically invokes `GET /auth/check-review-eligibility` on page load.
+     - **Eligible Verified Buyer**: Prominently renders an active **`Write a Verified Review`** button (or **`Update Your Review`** if already submitted).
+     - **Unauthenticated Visitor**: Displays a clean **`Sign In to Review`** button redirecting with return URL.
+     - **Logged-In Non-Buyer / Non-Delivered**: Displays a locked trust badge: **`🔒 Requires a completed delivered order`**.
+- **Interactive Review Modal (`WriteReviewModal`)**:
+  - Dynamic 1-to-5 star rating selector with live hover feedback and descriptive labels (`1 Star — Poor quality` up to `5 Stars — Excellent! Outstanding product & store`).
+  - Comment validation requiring descriptive feedback (minimum 3 characters).
+  - **Review Upsert Mechanism**: Users can update their past review; edits seamlessly update existing records rather than duplicating.
+- **Automated Rating Aggregation**:
+  - Upon submission, the backend triggers an automatic aggregation over all `shopReviews` records for that vendor.
+  - Recalculates the shop's weighted average rating and updates the `shops.ratings` and `products.ratings` fields in MongoDB in real time.
+- **Client-Side Review Analytics & Filtering**:
+  - Displays customer reviews with verified user badges (`✔ Verified Purchase`).
+  - Interactive star rating filter chips (`All`, `5★`, `4★`, `3★`, `2★`, `1★`) with live count breakdown.
+
+| Review Endpoint | Method | Auth Required | Purpose |
+| :--- | :---: | :---: | :--- |
+| `/auth/check-review-eligibility` | `GET` | Yes (JWT) | Queries delivered orders; returns eligibility flag, matched order ID & existing review data |
+| `/auth/add-review` | `POST` | Yes (JWT) | Validates delivered order proof, upserts review into `shopReviews`, and recalculates average rating |
+
+---
+
 ### 2. 🏪 Merchant Portal (`seller-ui`)
 - **Seller Authentication & Shop Setup**: Merchant onboarding, shop name, bio, address, social links, and cover banner.
 - **Product Management (CRUD)**:
@@ -186,12 +219,12 @@ d:/MultiVendorEcommerce/
 | **Dual Checkout (COD & Stripe)** | ✅ Complete | Cash on Delivery + Stripe PaymentIntent card checkout |
 | **Multi-Vendor Order Splitting** | ✅ Complete | Single checkout split into vendor sub-orders with atomic transactions |
 | **Order Tracking Stepper** | ✅ Complete | Live progress: Pending ➔ Processing ➔ Shipped ➔ Delivered |
+| **Customer Reviews & Ratings Engine** | ✅ Complete | Verified Buyer check (Delivered/Completed order), 5★ modal, shop & product rating auto-update |
 | **Responsive Design & Mobile UI** | ✅ Complete | 4-col laptop grid, mobile drawer, snap carousel, transparent scrollbars |
 | **Event Analytics via Kafka** | ✅ Complete | Visitor tracking, shop analytics, and device logging |
 | **Real-Time Customer-Seller Chat** | ⏳ Planned | WebSocket / Socket.io live messaging between buyers and vendors |
 | **Transactional Email Notifications** | ⏳ Planned | Order placement invoice emails and status change alerts |
 | **In-App Notification Center** | ⏳ Planned | Real-time database alerts for orders, offers, and seller messages |
-| **Customer Reviews & Ratings Flow** | ⏳ Planned | Post-delivery star rating and feedback form on product page |
 | **Seller Payouts & Stripe Connect** | ⏳ Planned | Vendor balance withdrawals and payout management |
 | **Super Admin Platform Dashboard** | ⏳ Planned | Platform governance, seller verification, and commission reports |
 
@@ -331,9 +364,8 @@ npx nx serve seller-ui
 ├── 1. Real-Time Chat (Socket.io)       ➔ Direct messaging between buyers and store owners
 ├── 2. Transactional Email Alerts        ➔ Order confirmation invoices & shipping update notifications
 ├── 3. In-App Notification Center        ➔ Live database-backed alerts in buyer & seller headers
-├── 4. Customer Product Reviews Flow     ➔ Post-delivery star ratings, photo reviews, and badges
-├── 5. Seller Payouts & Stripe Connect   ➔ Merchant balance withdrawals and automated payout transfers
-└── 6. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
+├── 4. Seller Payouts & Stripe Connect   ➔ Merchant balance withdrawals and automated payout transfers
+└── 5. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
 ```
 
 ---
