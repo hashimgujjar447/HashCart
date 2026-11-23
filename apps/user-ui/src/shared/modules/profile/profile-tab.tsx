@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Camera, Check } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Camera, Check, Loader2 } from 'lucide-react';
 import axiosInstance from '@/utils/axiosInstance';
 import { useStore } from '@/store';
 
@@ -16,8 +16,10 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
     user?.phone_number || '',
   );
   const [loading, setLoading] = useState<boolean>(false);
+  const [avatarLoading, setAvatarLoading] = useState<boolean>(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (user) {
@@ -25,6 +27,53 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
       setPhoneNumber(user.phone_number || '');
     }
   }, [user]);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('Please select a valid image file.');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMsg('Image size must be less than 5MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        setAvatarLoading(true);
+        setSuccessMsg(null);
+        setErrorMsg(null);
+
+        const base64 = reader.result as string;
+        const res = await axiosInstance.post('/auth/upload-avatar', {
+          file: base64,
+        });
+
+        if (res.data?.success && res.data?.user) {
+          useStore.getState().setUser(res.data.user);
+          refetchUser();
+          setSuccessMsg('Avatar updated successfully!');
+          setTimeout(() => setSuccessMsg(null), 3000);
+        }
+      } catch (err: any) {
+        console.error('Failed to upload avatar', err);
+        setErrorMsg(
+          err.response?.data?.message || 'Failed to upload avatar. Please try again.',
+        );
+      } finally {
+        setAvatarLoading(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,8 +139,19 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
       {/* Avatar Section */}
       <div className="flex items-center gap-5 mb-8">
         <div className="relative group">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-2xl flex items-center justify-center border-4 border-white shadow-md overflow-hidden">
-            {user?.avatar?.url ? (
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleAvatarChange}
+            accept="image/*"
+            className="hidden"
+          />
+          <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-2xl flex items-center justify-center border-4 border-white shadow-md overflow-hidden relative">
+            {avatarLoading ? (
+              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                <Loader2 size={24} className="animate-spin text-white" />
+              </div>
+            ) : user?.avatar?.url ? (
               <img
                 src={user.avatar.url}
                 alt={user.name}
@@ -103,10 +163,16 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
           </div>
           <button
             type="button"
-            className="absolute bottom-0 right-0 p-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-md transition-colors cursor-pointer"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={avatarLoading}
+            className="absolute bottom-0 right-0 p-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-md transition-colors cursor-pointer disabled:opacity-50"
             title="Change photo"
           >
-            <Camera size={13} />
+            {avatarLoading ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <Camera size={13} />
+            )}
           </button>
         </div>
 

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import {
   SlidersHorizontal,
   Search,
@@ -43,6 +43,7 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const ProductsContent = () => {
+  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [products, setProducts] = useState<any[]>([]);
@@ -66,6 +67,17 @@ const ProductsContent = () => {
   const [totalPages, setTotalPages] = useState<number>(1);
   const [totalProducts, setTotalProducts] = useState<number>(0);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState<boolean>(false);
+
+  const searchParamValue = searchParams.get('search') || '';
+  const categoryParamValue = searchParams.get('category') || searchParams.get('categories') || '';
+
+  // Keep state synchronized with URL search params (e.g. from header search or back/forward navigation)
+  useEffect(() => {
+    setSearchQuery(searchParamValue);
+    if (categoryParamValue) {
+      setSelectedCategories(categoryParamValue.split(',').filter(Boolean));
+    }
+  }, [searchParamValue, categoryParamValue]);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -127,12 +139,19 @@ const ProductsContent = () => {
     maxPrice,
     selectedSort,
     currentPage,
+    searchQuery,
   ]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setCurrentPage(1);
-    fetchProducts();
+    const params = new URLSearchParams(searchParams.toString());
+    if (searchQuery.trim()) {
+      params.set('search', searchQuery.trim());
+    } else {
+      params.delete('search');
+    }
+    router.push(`/products?${params.toString()}`);
   };
 
   const handleCategoryToggle = (category: string) => {
@@ -169,6 +188,7 @@ const ProductsContent = () => {
     setSearchQuery('');
     setSelectedSort('latest');
     setCurrentPage(1);
+    router.push('/products');
   };
 
   const hasActiveFilters =
@@ -488,7 +508,13 @@ const ProductsContent = () => {
                 {searchQuery.trim() && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => {
+                      setSearchQuery('');
+                      const params = new URLSearchParams(searchParams.toString());
+                      params.delete('search');
+                      const newUrl = params.toString() ? `/products?${params.toString()}` : '/products';
+                      router.push(newUrl);
+                    }}
                     className="flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-800 text-xs font-semibold rounded-full border border-gray-200 hover:bg-gray-200 cursor-pointer"
                   >
                     <span>Search: {searchQuery}</span>

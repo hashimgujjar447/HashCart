@@ -23,6 +23,7 @@ import {
   updateShippingAddress,
   deleteShippingAddress,
   updateUserProfile,
+  uploadUserAvatar,
   changeUserPassword,
   getUserOrders,
   logoutUser,
@@ -71,6 +72,7 @@ router.get('/get-addresses', isAuthenticated, getShippingAddresses);
 router.put('/update-address/:id', isAuthenticated, updateShippingAddress);
 router.delete('/delete-address/:id', isAuthenticated, deleteShippingAddress);
 router.put('/update-profile', isAuthenticated, updateUserProfile);
+router.post('/upload-avatar', isAuthenticated, uploadUserAvatar);
 router.put('/update-shop-profile', isAuthenticated, updateShopProfile);
 router.put('/change-password', isAuthenticated, changeUserPassword);
 router.get('/get-user-orders', isAuthenticated, getUserOrders);

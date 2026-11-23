@@ -9,6 +9,7 @@ import {
   verifyForgetPasswordOtp as verifyForgetPasswordOtpHelper,
 } from '../utils/auth.helper';
 import Stripe from 'stripe';
+import imageKit from '../../../../packages/libs/imageKit';
 
 import prisma from '../../../../packages/libs/prisma';
 import { AuthError, ValidationError } from '../../../../packages/error-handler';
@@ -1102,6 +1103,83 @@ export const updateUserProfile = async (
         name: true,
         email: true,
         phone_number: true,
+        avatar: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    await delCacheByPattern(`user:*`);
+    await delCacheByPattern(`*${userId}*`);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      user: updatedUser,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const uploadUserAvatar = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return next(new ValidationError('User not authenticated'));
+    }
+
+    const { file } = req.body;
+    if (!file) {
+      return next(new ValidationError('Image file is required'));
+    }
+
+    const existingAvatar = await prisma.images.findUnique({
+      where: { userId },
+    });
+
+    const uploadRes = await imageKit.upload({
+      file,
+      fileName: `avatar-${userId}-${Date.now()}.jpg`,
+      folder: '/avatars',
+    });
+
+    if (existingAvatar) {
+      if (existingAvatar.file_id) {
+        imageKit.deleteFile(existingAvatar.file_id).catch(() => {});
+      }
+      await prisma.images.update({
+        where: { id: existingAvatar.id },
+        data: {
+          file_id: uploadRes.fileId,
+          url: uploadRes.url,
+        },
+      });
+    } else {
+      await prisma.images.create({
+        data: {
+          file_id: uploadRes.fileId,
+          url: uploadRes.url,
+          userId,
+        },
+      });
+    }
+
+    await delCacheByPattern(`user:*`);
+    await delCacheByPattern(`*${userId}*`);
+
+    const updatedUser = await prisma.users.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone_number: true,
+        avatar: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -1109,7 +1187,7 @@ export const updateUserProfile = async (
 
     return res.status(200).json({
       success: true,
-      message: 'Profile updated successfully',
+      message: 'Avatar uploaded successfully',
       user: updatedUser,
     });
   } catch (error) {

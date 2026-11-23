@@ -159,9 +159,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <>
-      <div className="w-[250px] bg-white rounded-3xl relative shadow-xs hover:shadow-xl transition-all duration-300 border border-slate-200/90 hover:border-blue-200 p-3 sm:p-3.5 flex flex-col justify-between group hover:-translate-y-1">
+      <div className="w-full max-w-[280px] sm:max-w-none mx-auto bg-white rounded-3xl relative shadow-xs hover:shadow-xl transition-all duration-300 border border-slate-200/90 hover:border-blue-200 p-3 sm:p-3.5 flex flex-col justify-between group hover:-translate-y-1">
         {/* Image Container with Rounded Corners & Full-width presentation */}
-        <div className="w-full h-[220px] sm:h-[240px] bg-slate-100/80 rounded-2xl overflow-hidden relative">
+        <div className="w-full h-[210px] sm:h-[230px] md:h-[240px] bg-slate-100/90 rounded-2xl overflow-hidden relative">
           <Link
             href={`/product/${product?.slug || product?.id}`}
             className="w-full h-full block relative"
@@ -176,12 +176,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
           {/* Badges Overlay */}
           <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1.5 pointer-events-none">
             {isEvent && (
-              <span className="bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm">
+              <span className="bg-rose-50 text-rose-700 border border-rose-200/80 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-xs">
                 OFFER
               </span>
             )}
             {product?.stock <= 5 && (
-              <span className="bg-amber-500 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
+              <span className="bg-amber-50 text-amber-700 border border-amber-200/80 text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
                 Few Left
               </span>
             )}

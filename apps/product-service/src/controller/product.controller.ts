@@ -786,8 +786,13 @@ export const getFilteredProducts = async (
       where.sizes = { hasSome: parsedSizes };
     }
 
-    if (search && typeof search === 'string') {
-      where.title = { contains: search, mode: 'insensitive' };
+    if (search && typeof search === 'string' && search.trim()) {
+      const term = search.trim();
+      where.OR = [
+        { title: { contains: term, mode: 'insensitive' } },
+        { description: { contains: term, mode: 'insensitive' } },
+        { category: { contains: term, mode: 'insensitive' } },
+      ];
     }
 
     if (brand && typeof brand === 'string') {
@@ -1124,8 +1129,13 @@ export const getOfferProducts = async (
       where.sizes = { hasSome: parsedSizes };
     }
 
-    if (search && typeof search === 'string') {
-      where.title = { contains: search, mode: 'insensitive' };
+    if (search && typeof search === 'string' && search.trim()) {
+      const term = search.trim();
+      where.OR = [
+        { title: { contains: term, mode: 'insensitive' } },
+        { description: { contains: term, mode: 'insensitive' } },
+        { category: { contains: term, mode: 'insensitive' } },
+      ];
     }
 
     if (brand && typeof brand === 'string') {
