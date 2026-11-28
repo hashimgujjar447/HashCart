@@ -1,11 +1,13 @@
 import 'dotenv/config';
 import express, { urlencoded } from 'express';
-
+import http from 'http';
 import cors from 'cors';
 
 import { errorMiddleware } from '../../../packages/error-handler/error-middleware';
 import cookieParser from 'cookie-parser';
 import authRouter from './routes/auth.route';
+import chatRouter from './routes/chat.route';
+import { initSocket } from './socket';
 import { connectRedis } from '../../../packages/redis/redis';
 import swaggerUi from 'swagger-ui-express';
 import swaggerDocument from './swagger-output.json';
@@ -38,6 +40,7 @@ app.get('/docs-json', (req, res) => {
   res.json(swaggerDocument);
 });
 
+app.use('/chat', chatRouter);
 app.use('/', authRouter);
 
 app.get('/', (req, res) => {
@@ -53,7 +56,10 @@ const startServer = async () => {
     await connectRedis();
     console.log('Connected to Redis in auth-service');
 
-    const server = app.listen(port, () => {
+    const server = http.createServer(app);
+    initSocket(server);
+
+    server.listen(port, () => {
       console.log(`Listening at http://localhost:${port}`);
       console.log(
         `Swagger docs available at http://localhost:${port}/api-docs`,

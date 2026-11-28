@@ -1,0 +1,250 @@
+import { Server as SocketIOServer, Socket } from 'socket.io';
+import { Server as HTTPServer } from 'http';
+import prisma from '../../../packages/libs/prisma/index.js';
+
+let io: SocketIOServer | null = null;
+
+// Track online entities: id -> Set of socketIds
+const onlineUsers = new Map<string, Set<string>>();
+const onlineShops = new Map<string, Set<string>>();
+
+export const initSocket = (server: HTTPServer): SocketIOServer => {
+  io = new SocketIOServer(server, {
+    cors: {
+      origin: [
+        'http://localhost:3000',
+        'http://localhost:3001',
+        'http://localhost:3002',
+        'http://localhost:8080',
+      ],
+      credentials: true,
+      methods: ['GET', 'POST'],
+    },
+    pingTimeout: 60000,
+    pingInterval: 25000,
+  });
+
+  io.on('connection', (socket: Socket) => {
+    // 1. Join Personal User Room
+    socket.on('join_user', (userId: string) => {
+      if (!userId) return;
+      socket.join(`user_${userId}`);
+      if (!onlineUsers.has(userId)) {
+        onlineUsers.set(userId, new Set());
+      }
+      onlineUsers.get(userId)!.add(socket.id);
+      io?.emit('user_status_change', { userId, status: 'online' });
+    });
+
+    // 2. Join Personal Shop/Merchant Room
+    socket.on('join_shop', (shopId: string) => {
+      if (!shopId) return;
+      socket.join(`shop_${shopId}`);
+      if (!onlineShops.has(shopId)) {
+        onlineShops.set(shopId, new Set());
+      }
+      onlineShops.get(shopId)!.add(socket.id);
+      io?.emit('shop_status_change', { shopId, status: 'online' });
+    });
+
+    // 3. Join Specific Conversation Room
+    socket.on('join_conversation', (conversationId: string) => {
+      if (!conversationId) return;
+      socket.join(`conv_${conversationId}`);
+    });
+
+    // 4. Leave Conversation Room
+    socket.on('leave_conversation', (conversationId: string) => {
+      if (!conversationId) return;
+      socket.leave(`conv_${conversationId}`);
+    });
+
+    // 5. Typing Indicators
+    socket.on(
+      'typing',
+      (data: {
+        conversationId: string;
+        senderId: string;
+        senderName?: string;
+        senderType: 'user' | 'seller';
+      }) => {
+        if (!data.conversationId) return;
+        socket.to(`conv_${data.conversationId}`).emit('user_typing', data);
+      },
+    );
+
+    socket.on(
+      'stop_typing',
+      (data: { conversationId: string; senderId: string }) => {
+        if (!data.conversationId) return;
+        socket.to(`conv_${data.conversationId}`).emit('user_stop_typing', data);
+      },
+    );
+
+    // 6. Direct Socket Message Sending
+    socket.on(
+      'send_message',
+      async (data: {
+        conversationId: string;
+        senderId: string;
+        senderType: 'user' | 'seller';
+        text: string;
+      }) => {
+        try {
+          const { conversationId, senderId, senderType, text } = data;
+          if (!conversationId || !text?.trim()) return;
+
+          const conversation = await prisma.conversations.findUnique({
+            where: { id: conversationId },
+          });
+
+          if (!conversation) return;
+
+          const createdMessage = await prisma.messages.create({
+            data: {
+              conversationId,
+              senderId,
+              senderType,
+              text: text.trim(),
+              seen: false,
+            },
+          });
+
+          const isUser = senderType === 'user';
+          const updatedConversation = await prisma.conversations.update({
+            where: { id: conversationId },
+            data: {
+              lastMessage: text.trim(),
+              lastMessageAt: new Date(),
+              unreadBySeller: isUser
+                ? { increment: 1 }
+                : conversation.unreadBySeller,
+              unreadByUser: !isUser
+                ? { increment: 1 }
+                : conversation.unreadByUser,
+            },
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  avatar: true,
+                },
+              },
+              shop: {
+                select: {
+                  id: true,
+                  name: true,
+                  avatar: true,
+                  address: true,
+                },
+              },
+            },
+          });
+
+          // Broadcast to active conversation room
+          io?.to(`conv_${conversationId}`).emit('new_message', createdMessage);
+
+          // Notify user and shop channels to refresh list & unread counters
+          io?.to(`user_${conversation.userId}`).emit(
+            'conversation_updated',
+            updatedConversation,
+          );
+          io?.to(`shop_${conversation.shopId}`).emit(
+            'conversation_updated',
+            updatedConversation,
+          );
+        } catch (error) {
+          console.error('Socket send_message error:', error);
+          socket.emit('message_error', { message: 'Failed to send message' });
+        }
+      },
+    );
+
+    // 7. Mark Messages as Seen
+    socket.on(
+      'mark_seen',
+      async (data: {
+        conversationId: string;
+        readerType: 'user' | 'seller';
+        readerId: string;
+      }) => {
+        try {
+          const { conversationId, readerType } = data;
+          if (!conversationId) return;
+
+          const isUser = readerType === 'user';
+
+          await prisma.messages.updateMany({
+            where: {
+              conversationId,
+              senderType: isUser ? 'seller' : 'user',
+              seen: false,
+            },
+            data: { seen: true },
+          });
+
+          await prisma.conversations.update({
+            where: { id: conversationId },
+            data: isUser ? { unreadByUser: 0 } : { unreadBySeller: 0 },
+          });
+
+          io?.to(`conv_${conversationId}`).emit('messages_marked_seen', {
+            conversationId,
+            readerType,
+          });
+        } catch (error) {
+          console.error('Socket mark_seen error:', error);
+        }
+      },
+    );
+
+    // 8. Disconnect Cleanup
+    socket.on('disconnect', () => {
+      // Clean up user
+      for (const [userId, sockets] of onlineUsers.entries()) {
+        if (sockets.has(socket.id)) {
+          sockets.delete(socket.id);
+          if (sockets.size === 0) {
+            onlineUsers.delete(userId);
+            io?.emit('user_status_change', { userId, status: 'offline' });
+          }
+        }
+      }
+
+      // Clean up shop
+      for (const [shopId, sockets] of onlineShops.entries()) {
+        if (sockets.has(socket.id)) {
+          sockets.delete(socket.id);
+          if (sockets.size === 0) {
+            onlineShops.delete(shopId);
+            io?.emit('shop_status_change', { shopId, status: 'offline' });
+          }
+        }
+      }
+    });
+  });
+
+  console.log('Socket.io server initialized successfully on auth-service');
+  return io;
+};
+
+export const getIO = (): SocketIOServer | null => io;
+
+export const broadcastNewMessage = (
+  conversationId: string,
+  message: any,
+  conversation: any,
+) => {
+  if (!io) return;
+  io.to(`conv_${conversationId}`).emit('new_message', message);
+  io.to(`user_${conversation.userId}`).emit(
+    'conversation_updated',
+    conversation,
+  );
+  io.to(`shop_${conversation.shopId}`).emit(
+    'conversation_updated',
+    conversation,
+  );
+};

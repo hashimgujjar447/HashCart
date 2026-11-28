@@ -167,6 +167,38 @@ HashCart implements a production-grade, anti-fake review system with zero tolera
 
 ---
 
+### 💬 Real-Time Customer-Seller Chat Engine
+HashCart includes an end-to-end, bi-directional live messaging system connecting shoppers and store merchants:
+- **Prisma Data Layer (`conversations` & `messages`)**:
+  - `conversations` binds a customer (`userId`) and merchant (`shopId`) with `@@unique([userId, shopId])`, ensuring a single persistent thread per store.
+  - Tracks `lastMessage`, `lastMessageAt`, and dual unread counters (`unreadByUser` and `unreadBySeller`).
+  - `messages` records sender type (`user` | `seller`), message text, read state (`seen`), and timestamps.
+- **Socket.io Real-Time Pipeline**:
+  - Hosted directly on `auth-service` (Port 6001) and proxied through `api-gateway` (Port 8080).
+  - Room architecture: `user_{userId}` (customer alerts), `shop_{shopId}` (merchant alerts), and `conv_{conversationId}` (live message feed).
+  - Live typing indicator signals (`user_typing` & `user_stop_typing`) with pulsing UI animations.
+  - Instant `seen` receipt indicators (`Check` ➔ `CheckCheck`).
+- **Buyer Inbox (`user-ui` at `/inbox`)**:
+  - Split-screen desktop / full-screen mobile view with conversation search.
+  - Automatically targets and opens store chats when clicking **"Chat with Seller"** from product cards or quick view modals.
+  - Real-time unread badges and store status indicators.
+- **Merchant Inbox (`seller-ui` at `/dashboard/inbox`)**:
+  - Integrated into the dark dashboard suite.
+  - Live customer inquiry list with search by buyer name/email.
+  - Real-time message stream with fast reply bar and typing indicators.
+
+| Chat Endpoint | Method | Auth Required | Purpose |
+| :--- | :---: | :---: | :--- |
+| `/chat/get-or-create` | `POST` | Yes (JWT) | Finds or creates a unique conversation between a user and a shop |
+| `/chat/user-conversations` | `GET` | Yes (User) | Fetches all active store conversations for the logged-in customer |
+| `/chat/seller-conversations` | `GET` | Yes (Seller) | Fetches all customer inquiries for the merchant's store |
+| `/chat/messages/:conversationId` | `GET` | Yes (JWT) | Retrieves chronological message history for a conversation |
+| `/chat/send-message` | `POST` | Yes (JWT) | Persists new message, updates unread counters, and triggers Socket broadcast |
+| `/chat/mark-seen/:conversationId` | `PUT` | Yes (JWT) | Resets unread count and marks opposing messages as seen |
+| `/chat/unread-count` | `GET` | Yes (JWT) | Returns total unread messages count for notification badges |
+
+---
+
 ### 2. 🏪 Merchant Portal (`seller-ui`)
 - **Seller Authentication & Shop Setup**: Merchant onboarding, shop name, bio, address, social links, and cover banner.
 - **Product Management (CRUD)**:
@@ -222,7 +254,7 @@ HashCart implements a production-grade, anti-fake review system with zero tolera
 | **Customer Reviews & Ratings Engine** | ✅ Complete | Verified Buyer check (Delivered/Completed order), 5★ modal, shop & product rating auto-update |
 | **Responsive Design & Mobile UI** | ✅ Complete | 4-col laptop grid, mobile drawer, snap carousel, transparent scrollbars |
 | **Event Analytics via Kafka** | ✅ Complete | Visitor tracking, shop analytics, and device logging |
-| **Real-Time Customer-Seller Chat** | ⏳ Planned | WebSocket / Socket.io live messaging between buyers and vendors |
+| **Real-Time Customer-Seller Chat** | ✅ Complete | Socket.io pipeline, active Buyer Inbox (`/inbox`), Merchant Inbox (`/dashboard/inbox`), typing indicators, unread badges |
 | **Transactional Email Notifications** | ⏳ Planned | Order placement invoice emails and status change alerts |
 | **In-App Notification Center** | ⏳ Planned | Real-time database alerts for orders, offers, and seller messages |
 | **Seller Payouts & Stripe Connect** | ⏳ Planned | Vendor balance withdrawals and payout management |

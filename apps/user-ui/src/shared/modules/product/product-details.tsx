@@ -20,6 +20,7 @@ import {
   Zap,
   ArrowRight,
   Share2,
+  MessageSquare,
 } from 'lucide-react';
 import axiosInstance from '@/utils/axiosInstance';
 import { useStore } from '@/store';
@@ -440,6 +441,15 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                       <span className="text-[11px] text-blue-600 font-medium">
                         {shopRating}% Positive
                       </span>
+                    </Link>
+
+                    <Link
+                      href={`/inbox?shopId=${product.shopId || product.shop.id}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+                      title="Chat directly with this store"
+                    >
+                      <MessageSquare size={13} className="text-blue-600" />
+                      <span>Chat with Seller</span>
                     </Link>
 
                     {product.brand && (

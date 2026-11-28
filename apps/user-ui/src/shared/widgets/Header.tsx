@@ -17,6 +17,7 @@ import {
   Heart,
   ShoppingCart,
   User,
+  MessageSquare,
 } from 'lucide-react';
 
 interface LiveSearchProduct {
@@ -140,16 +141,16 @@ const Header = () => {
               </span>
             </Link>
 
-            {/* Mobile-Only Action Icons (Wishlist, Cart, Profile) */}
-            <div className="flex items-center gap-1.5 md:hidden">
+            {/* Mobile-Only Action Icons (Wishlist, Cart, Messages, Profile) */}
+            <div className="flex items-center gap-0.5 sm:gap-1.5 md:hidden shrink-0">
               <Link
                 href="/wishlist"
-                className="p-2 text-gray-700 hover:text-blue-600 rounded-full relative transition-colors"
+                className="p-1.5 sm:p-2 text-gray-700 hover:text-blue-600 rounded-full relative transition-colors"
                 title="Wishlist"
               >
-                <Heart size={20} />
+                <Heart size={19} />
                 {wishList.length > 0 && (
-                  <span className="absolute 1 top-1 right-1 bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                  <span className="absolute top-0.5 right-0.5 bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                     {wishList.length}
                   </span>
                 )}
@@ -157,15 +158,23 @@ const Header = () => {
 
               <Link
                 href="/cart"
-                className="p-2 text-gray-700 hover:text-blue-600 rounded-full relative transition-colors"
+                className="p-1.5 sm:p-2 text-gray-700 hover:text-blue-600 rounded-full relative transition-colors"
                 title="Cart"
               >
-                <ShoppingCart size={20} />
+                <ShoppingCart size={19} />
                 {cart.length > 0 && (
-                  <span className="absolute 1 top-1 right-1 bg-blue-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                  <span className="absolute top-0.5 right-0.5 bg-blue-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                     {cart.length}
                   </span>
                 )}
+              </Link>
+
+              <Link
+                href="/inbox"
+                className="p-1.5 sm:p-2 text-gray-700 hover:text-blue-600 rounded-full relative transition-colors"
+                title="Messages"
+              >
+                <MessageSquare size={18} />
               </Link>
 
               <Link
@@ -343,6 +352,15 @@ const Header = () => {
                   {cart.length}
                 </span>
               )}
+            </Link>
+
+            {/* Messages & Chat */}
+            <Link
+              href="/inbox"
+              className="p-2 text-gray-600 hover:text-blue-600 hover:bg-gray-50 rounded-full transition-colors relative"
+              title="Messages & Store Support"
+            >
+              <MessageSquare className="w-5 h-5" />
             </Link>
 
             {/* User Sign In / Profile */}

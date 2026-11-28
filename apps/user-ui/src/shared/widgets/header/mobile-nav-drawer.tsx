@@ -15,6 +15,7 @@ import {
   ChevronDown,
   Layers,
   Sparkles,
+  MessageSquare,
 } from 'lucide-react';
 
 interface MobileNavDrawerProps {
@@ -62,6 +63,11 @@ const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
       href: '/cart',
       icon: ShoppingCart,
       badge: cartCount > 0 ? String(cartCount) : undefined,
+    },
+    {
+      title: 'Messages & Support',
+      href: '/inbox',
+      icon: MessageSquare,
     },
   ];
 

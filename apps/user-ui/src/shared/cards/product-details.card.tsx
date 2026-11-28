@@ -141,13 +141,13 @@ const ProductDetailsCard: React.FC<ProductDetailsCardProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 md:p-6 overflow-y-auto font-poppins"
+      className="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-5 md:p-6 overflow-y-auto font-poppins"
       onClick={() => setOpen(false)}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className="w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl sm:rounded-3xl shadow-2xl relative overflow-hidden flex flex-col my-auto border border-slate-100"
+        className="w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl relative overflow-hidden flex flex-col my-auto border border-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Floating Close Button */}
@@ -161,8 +161,8 @@ const ProductDetailsCard: React.FC<ProductDetailsCardProps> = ({
         </button>
 
         {/* Scrollable Content Container */}
-        <div className="overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-start">
+        <div className="overflow-y-auto flex-1 p-4 sm:p-6 md:p-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8 items-start">
             {/* Left Column: Product Gallery */}
             <div className="w-full flex flex-col items-center">
               <div className="w-full h-[220px] sm:h-[300px] md:h-[340px] bg-slate-50/80 rounded-2xl p-4 flex items-center justify-center border border-slate-100 relative group overflow-hidden">

@@ -35,11 +35,12 @@ model users {
   following    String[]
   password     String?
   phone_number String?
-  reviews      shopReviews[]
-  addresses    addresses[]
-  orders       orders[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  reviews       shopReviews[]
+  addresses     addresses[]
+  orders        orders[]
+  conversations conversations[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 }
 
 model addresses {
@@ -116,9 +117,39 @@ model shops {
   sellers       sellers       @relation(fields: [sellerId], references: [id])
   products      products[]
   orders        orders[]
+  conversations conversations[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model conversations {
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String     @db.ObjectId
+  user           users      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shopId         String     @db.ObjectId
+  shop           shops      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  lastMessage    String?
+  lastMessageAt  DateTime   @default(now())
+  unreadByUser   Int        @default(0)
+  unreadBySeller Int        @default(0)
+  messages       messages[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@unique([userId, shopId])
+}
+
+model messages {
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  conversationId String        @db.ObjectId
+  conversation   conversations @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderType     String        // "user" | "seller"
+  senderId       String
+  text           String
+  seen           Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 }
 
 model sellers {

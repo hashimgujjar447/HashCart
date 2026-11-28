@@ -211,7 +211,7 @@ const OrderTrackingStepper: React.FC<OrderTrackingStepperProps> = ({
             return (
               <div
                 key={step.id}
-                className="flex flex-col items-center text-center w-24 sm:w-28 group"
+                className="flex flex-col items-center text-center flex-1 group px-1"
               >
                 {/* Node Circle */}
                 <div
@@ -243,9 +243,9 @@ const OrderTrackingStepper: React.FC<OrderTrackingStepperProps> = ({
 
                 {/* Node Title */}
                 <span
-                  className={`mt-2.5 text-xs font-bold leading-tight transition-colors ${
+                  className={`mt-2.5 text-[10px] sm:text-xs font-bold leading-tight transition-colors break-words w-full ${
                     isCompleted || isActive
-                      ? 'text-gray-900 font-bold'
+                      ? 'text-gray-900'
                       : 'text-gray-400'
                   }`}
                 >
@@ -254,7 +254,7 @@ const OrderTrackingStepper: React.FC<OrderTrackingStepperProps> = ({
 
                 {/* Node Sublabel */}
                 <span
-                  className={`text-[11px] mt-0.5 hidden sm:block ${
+                  className={`text-[10px] mt-0.5 hidden sm:block leading-tight ${
                     isActive
                       ? 'text-blue-600 font-medium'
                       : 'text-gray-400'
@@ -265,7 +265,7 @@ const OrderTrackingStepper: React.FC<OrderTrackingStepperProps> = ({
 
                 {/* Status indicator pill */}
                 {isActive && (
-                  <span className="mt-1 px-1.5 py-0.2 rounded text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-200 uppercase tracking-wider">
+                  <span className="mt-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-200 uppercase tracking-wider whitespace-nowrap">
                     Current
                   </span>
                 )}
