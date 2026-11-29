@@ -4,6 +4,96 @@ import crypto from 'node:crypto';
 import { ValidationError, AuthError } from '../../../../packages/error-handler';
 import { redisClient } from '../../../../packages/redis/redis';
 import prisma from '../../../../packages/libs/prisma';
+import {
+  EmailOrderSummary,
+  sendOrderConfirmationEmail,
+  sendMerchantNewOrderEmail,
+  sendOrderStatusUpdateEmail,
+  sendOrderCancelledEmail,
+} from '../../../../packages/utils/email';
+
+const toEmailOrderSummary = (
+  order: any,
+  shopName?: string,
+): EmailOrderSummary => ({
+  id: String(order.id),
+  shopName,
+  totalAmount: Number(order.totalAmount || 0),
+  discountAmount: Number(order.discountAmount || 0),
+  couponCode: order.couponCode || null,
+  status: String(order.status || 'Pending'),
+  paymentMethod: String(order.paymentMethod || 'COD'),
+  paymentStatus: String(order.paymentStatus || 'Pending'),
+  items: Array.isArray(order.items) ? order.items : [],
+  shippingAddress: order.shippingAddress || null,
+});
+
+const dispatchOrderPlacedEmails = async (
+  createdOrders: any[],
+  userId: string,
+) => {
+  try {
+    if (!createdOrders.length || !userId) return;
+
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+      select: { name: true, email: true },
+    });
+
+    const shopIds = [
+      ...new Set(
+        createdOrders.map((o) => o.shopId).filter((id): id is string => Boolean(id)),
+      ),
+    ];
+
+    const shops =
+      shopIds.length > 0
+        ? await prisma.shops.findMany({
+            where: { id: { in: shopIds } },
+            select: {
+              id: true,
+              name: true,
+              sellers: {
+                select: { name: true, email: true },
+              },
+            },
+          })
+        : [];
+
+    const shopMap = new Map(shops.map((s) => [s.id, s]));
+
+    if (user?.email) {
+      const summaries = createdOrders.map((o) =>
+        toEmailOrderSummary(
+          o,
+          o.shopId ? shopMap.get(o.shopId)?.name : undefined,
+        ),
+      );
+      await sendOrderConfirmationEmail({
+        to: user.email,
+        customerName: user.name || 'Customer',
+        orders: summaries,
+      });
+    }
+
+    for (const order of createdOrders) {
+      if (!order.shopId) continue;
+      const shop = shopMap.get(order.shopId);
+      const sellerEmail = shop?.sellers?.email;
+      if (!sellerEmail) continue;
+
+      await sendMerchantNewOrderEmail({
+        to: sellerEmail,
+        sellerName: shop.sellers.name || 'Merchant',
+        shopName: shop.name || 'Your Store',
+        customerName: user?.name || 'Customer',
+        order: toEmailOrderSummary(order, shop.name),
+      });
+    }
+  } catch (emailErr) {
+    console.error('[Email] Error dispatching order confirmation emails:', emailErr);
+  }
+};
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
   apiVersion: '2025-02-24.acacia' as any,
@@ -187,7 +277,7 @@ const processOrderCreation = async (
     return groups;
   }, {});
 
-  return await prisma.$transaction(async (tx) => {
+  const createdOrders = await prisma.$transaction(async (tx) => {
     const createdOrders = [];
 
     for (const shopIdKey in shopGroups) {
@@ -291,6 +381,12 @@ const processOrderCreation = async (
 
     return createdOrders;
   });
+
+  if (createdOrders.length > 0 && userId) {
+    void dispatchOrderPlacedEmails(createdOrders, userId);
+  }
+
+  return createdOrders;
 };
 
 export const createOrder = async (
@@ -801,6 +897,34 @@ export const getSellerPayments = async (
   }
 };
 
+const dispatchOrderCancellationEmails = (
+  orderRecord: any,
+  cancelledOrder: any,
+  cancelledBy: 'buyer' | 'seller',
+) => {
+  const summary = toEmailOrderSummary(cancelledOrder, orderRecord.shop?.name);
+
+  if (orderRecord.user?.email) {
+    void sendOrderCancelledEmail({
+      to: orderRecord.user.email,
+      recipientName: orderRecord.user.name || 'Customer',
+      recipientRole: 'buyer',
+      order: summary,
+      cancelledBy,
+    });
+  }
+
+  if (cancelledBy === 'buyer' && orderRecord.shop?.sellers?.email) {
+    void sendOrderCancelledEmail({
+      to: orderRecord.shop.sellers.email,
+      recipientName: orderRecord.shop.sellers.name || 'Merchant',
+      recipientRole: 'seller',
+      order: summary,
+      cancelledBy: 'buyer',
+    });
+  }
+};
+
 export const updateOrderStatus = async (
   req: Request,
   res: Response,
@@ -834,7 +958,14 @@ export const updateOrderStatus = async (
 
     const order: any = await prisma.orders.findUnique({
       where: { id },
-      include: { shop: true },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        shop: {
+          include: {
+            sellers: { select: { name: true, email: true } },
+          },
+        },
+      },
     });
 
     if (!order) {
@@ -918,6 +1049,16 @@ export const updateOrderStatus = async (
       });
     }
 
+    if (status === 'Cancelled') {
+      dispatchOrderCancellationEmails(order, updatedOrder, 'seller');
+    } else if (order.user?.email) {
+      void sendOrderStatusUpdateEmail({
+        to: order.user.email,
+        customerName: order.user.name || 'Customer',
+        order: toEmailOrderSummary(updatedOrder, order.shop?.name),
+      });
+    }
+
     return res.status(200).json({
       success: true,
       message: `Order status updated to ${status}`,
@@ -945,7 +1086,14 @@ export const cancelOrder = async (
 
     const order: any = await prisma.orders.findUnique({
       where: { id },
-      include: { shop: true },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        shop: {
+          include: {
+            sellers: { select: { name: true, email: true } },
+          },
+        },
+      },
     });
 
     if (!order) {
@@ -994,6 +1142,10 @@ export const cancelOrder = async (
         },
       });
     });
+
+    const cancelledBy: 'buyer' | 'seller' =
+      isShopOwner && !isBuyer ? 'seller' : 'buyer';
+    dispatchOrderCancellationEmails(order, cancelledOrder, cancelledBy);
 
     return res.status(200).json({
       success: true,

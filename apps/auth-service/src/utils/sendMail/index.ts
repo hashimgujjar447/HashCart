@@ -4,13 +4,16 @@ import path from 'path';
 import ejs from 'ejs';
 dotenv.config();
 
+const smtpPort = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 465;
+
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
-  port: process.env.SMTP_PORT,
+  port: smtpPort,
+  secure: smtpPort === 465,
   service: process.env.SMTP_SERVICE,
   auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+    user: process.env.SMTP_USER?.trim(),
+    pass: (process.env.SMTP_PASS || '').replace(/\s+/g, ''),
   },
 });
 

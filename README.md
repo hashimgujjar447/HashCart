@@ -230,6 +230,7 @@ HashCart includes an end-to-end, bi-directional live messaging system connecting
   - **Multi-Vendor Order Splitting**: Single customer checkout decomposed by `shopId` into independent vendor sub-orders.
   - **Atomic Prisma Transactions (`prisma.$transaction`)**: All-or-nothing execution ensuring inventory deduction, sales tallying, and order creation succeed together.
   - **Order Cancellation & Stock Rollback**: Auto-replenishment of stock when an order is cancelled.
+  - **Transactional Email Alerts**: Non-blocking Nodemailer HTML invoices on checkout, seller order alerts, live status update emails (`Processing` / `Shipped` / `Delivered`), and cancellation confirmations (`packages/utils/email`).
   - **Stripe Webhook Handler**: Secure signature validation for `payment_intent.succeeded`.
 - **Kafka Service (`kafka-service`)**:
   - Background event stream consumer processing `users-event` topics.
@@ -255,7 +256,7 @@ HashCart includes an end-to-end, bi-directional live messaging system connecting
 | **Responsive Design & Mobile UI** | ✅ Complete | 4-col laptop grid, mobile drawer, snap carousel, transparent scrollbars |
 | **Event Analytics via Kafka** | ✅ Complete | Visitor tracking, shop analytics, and device logging |
 | **Real-Time Customer-Seller Chat** | ✅ Complete | Socket.io pipeline, active Buyer Inbox (`/inbox`), Merchant Inbox (`/dashboard/inbox`), typing indicators, unread badges |
-| **Transactional Email Notifications** | ⏳ Planned | Order placement invoice emails and status change alerts |
+| **Transactional Email Notifications** | ✅ Complete | Nodemailer HTML order confirmation invoices, merchant order alerts, status updates & cancellation emails |
 | **In-App Notification Center** | ⏳ Planned | Real-time database alerts for orders, offers, and seller messages |
 | **Seller Payouts & Stripe Connect** | ⏳ Planned | Vendor balance withdrawals and payout management |
 | **Super Admin Platform Dashboard** | ⏳ Planned | Platform governance, seller verification, and commission reports |
@@ -393,11 +394,10 @@ npx nx serve seller-ui
 ## 🔮 Future Roadmap
 
 ```
-├── 1. Real-Time Chat (Socket.io)       ➔ Direct messaging between buyers and store owners
-├── 2. Transactional Email Alerts        ➔ Order confirmation invoices & shipping update notifications
-├── 3. In-App Notification Center        ➔ Live database-backed alerts in buyer & seller headers
-├── 4. Seller Payouts & Stripe Connect   ➔ Merchant balance withdrawals and automated payout transfers
-└── 5. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
+├── 1. In-App Notification Center        ➔ Live database-backed alerts in buyer & seller headers
+├── 2. Automated Seller Payout Transfers ➔ Stripe Connect withdrawal requests & payout ledger
+├── 3. Unread Chat Header Badges         ➔ Live unread message count indicators in navigation headers
+└── 4. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
 ```
 
 ---
