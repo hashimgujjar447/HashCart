@@ -276,7 +276,7 @@ HashCart provides a cross-service, database-persisted notification center with l
 | **Customer Reviews & Ratings Engine** | ✅ Complete | Verified Buyer check (Delivered/Completed order), 5★ modal, shop & product rating auto-update |
 | **Responsive Design & Mobile UI** | ✅ Complete | 4-col laptop grid, mobile drawer, snap carousel, transparent scrollbars |
 | **Event Analytics via Kafka** | ✅ Complete | Visitor tracking, shop analytics, and device logging |
-| **Real-Time Customer-Seller Chat** | ✅ Complete | Socket.io pipeline, draft-first Buyer Inbox (`/inbox`), synced Profile Inbox tab, Merchant Inbox (`/dashboard/inbox`), typing indicators |
+| **Real-Time Customer-Seller Chat** | ✅ Complete | Socket.io pipeline, draft-first Buyer Inbox (`/inbox`), live header & sidebar unread badges, synced Profile Inbox tab, Merchant Inbox (`/dashboard/inbox`), typing indicators |
 | **Transactional Email Notifications** | ✅ Complete | Nodemailer HTML order confirmation invoices, merchant order alerts, status updates & cancellation emails |
 | **In-App Notification Center** | ✅ Complete | Prisma `notifications` model, Redis Pub/Sub ➔ Socket.io push alerts, live Bell dropdowns in `user-ui` & `seller-ui` |
 | **Seller Payouts & Automated Transfers** | 🚧 Partial | Payments ledger (`90/10` split, escrow vs. available balance) & Stripe Express onboarding link live; automated payout withdrawals remain planned |
@@ -401,8 +401,7 @@ npx nx serve seller-ui
 
 ```
 ├── 1. Automated Seller Payout Transfers ➔ Stripe Connect withdrawal requests & payout ledger
-├── 2. Unread Chat Header Badges         ➔ Live unread message count indicators in navigation headers
-└── 3. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
+└── 2. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
 ```
 
 ---

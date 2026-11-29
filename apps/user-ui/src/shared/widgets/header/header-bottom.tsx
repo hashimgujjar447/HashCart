@@ -4,6 +4,7 @@ import { navItems } from '@/config/constants';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStore } from '@/store';
+import { useUnreadChatCount } from '@/hooks/useUnreadChatCount';
 import NotificationBell from '@/shared/components/notifications/notification-bell';
 import {
   Menu,
@@ -12,6 +13,7 @@ import {
   ShoppingCart,
   User,
   ChevronRight,
+  MessageSquare,
 } from 'lucide-react';
 
 type props = {
@@ -34,6 +36,7 @@ const HeaderBottom = ({ user, isLoading }: props) => {
   const [isSticky, setIsSticky] = useState(false);
   const [isDeptOpen, setIsDeptOpen] = useState(false);
   const { cart, wishList } = useStore();
+  const unreadChatCount = useUnreadChatCount(user?.id);
   const pathname = usePathname();
   const deptRef = useRef<HTMLDivElement>(null);
 
@@ -178,6 +181,19 @@ const HeaderBottom = ({ user, isLoading }: props) => {
               {cart.length > 0 && (
                 <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                   {cart.length}
+                </span>
+              )}
+            </Link>
+
+            <Link
+              href="/inbox"
+              className="relative p-1 text-gray-700 hover:text-blue-600 transition-colors"
+              title="Messages"
+            >
+              <MessageSquare className="w-5 h-5" />
+              {unreadChatCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-indigo-600 text-white text-[9px] font-bold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center">
+                  {unreadChatCount > 99 ? '99+' : unreadChatCount}
                 </span>
               )}
             </Link>

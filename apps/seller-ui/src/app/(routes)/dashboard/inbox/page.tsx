@@ -15,6 +15,7 @@ import {
   Store,
 } from 'lucide-react';
 import { useSeller } from '@/app/hooks/useSeller';
+import { useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/utils/axiosInstance';
 import { getSocket } from '@/app/utils/socket';
 
@@ -45,6 +46,7 @@ interface Conversation {
 }
 
 export default function MerchantInboxPage() {
+  const queryClient = useQueryClient();
   const { seller, isLoading: sellerLoading } = useSeller();
   const shopId = seller?.shop?.id;
 
@@ -107,6 +109,9 @@ export default function MerchantInboxPage() {
         await axiosInstance.put(
           `/chat/seller/mark-seen/${selectedConversation.id}`,
         );
+        queryClient.invalidateQueries({
+          queryKey: ['seller-unread-chat', shopId],
+        });
 
         // Reset local unread counter
         setConversations((prev) =>

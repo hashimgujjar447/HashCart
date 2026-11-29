@@ -7,6 +7,7 @@ import HeaderBottom from './header/header-bottom';
 import MobileNavDrawer from './header/mobile-nav-drawer';
 import NotificationBell from '@/shared/components/notifications/notification-bell';
 import { useUser } from '@/hooks/useUser';
+import { useUnreadChatCount } from '@/hooks/useUnreadChatCount';
 import { useStore } from '@/store';
 import axiosInstance from '@/utils/axiosInstance';
 import {
@@ -33,6 +34,7 @@ interface LiveSearchProduct {
 
 const Header = () => {
   const { user, isLoading } = useUser();
+  const unreadChatCount = useUnreadChatCount(user?.id);
   const { cart, wishList } = useStore();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -176,6 +178,11 @@ const Header = () => {
                 title="Messages"
               >
                 <MessageSquare size={18} />
+                {unreadChatCount > 0 && (
+                  <span className="absolute top-0.5 right-0.5 bg-indigo-600 text-white text-[9px] font-bold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center">
+                    {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                  </span>
+                )}
               </Link>
 
               <NotificationBell user={user} compact />
@@ -364,6 +371,11 @@ const Header = () => {
               title="Messages & Store Support"
             >
               <MessageSquare className="w-5 h-5" />
+              {unreadChatCount > 0 && (
+                <span className="absolute top-1 right-1 bg-indigo-600 text-white text-[10px] font-bold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center">
+                  {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                </span>
+              )}
             </Link>
 
             {/* In-App Notifications */}
@@ -413,6 +425,7 @@ const Header = () => {
         onClose={() => setIsMobileMenuOpen(false)}
         cartCount={cart.length}
         wishlistCount={wishList.length}
+        unreadChatCount={unreadChatCount}
       />
     </>
   );

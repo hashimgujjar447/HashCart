@@ -23,6 +23,7 @@ interface MobileNavDrawerProps {
   onClose: () => void;
   cartCount: number;
   wishlistCount: number;
+  unreadChatCount?: number;
 }
 
 const CATEGORIES = [
@@ -41,6 +42,7 @@ const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
   onClose,
   cartCount,
   wishlistCount,
+  unreadChatCount = 0,
 }) => {
   const pathname = usePathname();
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -68,6 +70,7 @@ const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
       title: 'Messages & Support',
       href: '/inbox',
       icon: MessageSquare,
+      badge: unreadChatCount > 0 ? String(unreadChatCount) : undefined,
     },
   ];
 

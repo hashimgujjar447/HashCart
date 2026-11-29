@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   MessageSquare,
   Send,
@@ -65,6 +66,7 @@ function InboxContent() {
   const searchParams = useSearchParams();
   const targetShopId = searchParams.get('shopId');
 
+  const queryClient = useQueryClient();
   const { user, isLoading: userLoading } = useUser();
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -249,6 +251,9 @@ function InboxContent() {
         await axiosInstance.put(
           `/chat/mark-seen/${selectedConversation.id}`,
         );
+        queryClient.invalidateQueries({
+          queryKey: ['user-unread-chat', user.id],
+        });
 
         // Update local unread counter
         setConversations((prev) =>

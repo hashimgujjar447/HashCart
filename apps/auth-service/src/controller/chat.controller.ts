@@ -1,6 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import prisma from '../../../../packages/libs/prisma/index.js';
-import { broadcastNewMessage } from '../socket';
+import {
+  broadcastNewMessage,
+  broadcastUnreadCountChanged,
+} from '../socket';
 
 /**
  * Get or create a conversation between a Customer and a Shop
@@ -499,6 +502,11 @@ export const markMessagesSeen = async (
       where: { id: conversationId },
       data: isUser ? { unreadByUser: 0 } : { unreadBySeller: 0 },
     });
+
+    void broadcastUnreadCountChanged(
+      isUser ? 'user' : 'seller',
+      isUser ? conversation.userId : conversation.shopId,
+    );
 
     return res.status(200).json({
       success: true,

@@ -239,15 +239,21 @@ export const initSocket = (server: HTTPServer): SocketIOServer => {
             data: { seen: true },
           });
 
-          await prisma.conversations.update({
+          const updatedConv = await prisma.conversations.update({
             where: { id: conversationId },
             data: isUser ? { unreadByUser: 0 } : { unreadBySeller: 0 },
+            select: { userId: true, shopId: true },
           });
 
           io?.to(`conv_${conversationId}`).emit('messages_marked_seen', {
             conversationId,
             readerType,
           });
+
+          void broadcastUnreadCountChanged(
+            readerType,
+            isUser ? updatedConv.userId : updatedConv.shopId,
+          );
         } catch (error) {
           console.error('Socket mark_seen error:', error);
         }
@@ -289,6 +295,37 @@ export const initSocket = (server: HTTPServer): SocketIOServer => {
 
 export const getIO = (): SocketIOServer | null => io;
 
+export const broadcastUnreadCountChanged = async (
+  recipientType: 'user' | 'seller',
+  recipientId: string,
+) => {
+  if (!io || !recipientId) return;
+  try {
+    let unreadCount = 0;
+    if (recipientType === 'user') {
+      const convs = await prisma.conversations.findMany({
+        where: { userId: recipientId },
+        select: { unreadByUser: true },
+      });
+      unreadCount = convs.reduce((sum, c) => sum + (c.unreadByUser || 0), 0);
+      io.to(`user_${recipientId}`).emit('chat_unread_count_updated', {
+        unreadCount,
+      });
+    } else {
+      const convs = await prisma.conversations.findMany({
+        where: { shopId: recipientId },
+        select: { unreadBySeller: true },
+      });
+      unreadCount = convs.reduce((sum, c) => sum + (c.unreadBySeller || 0), 0);
+      io.to(`shop_${recipientId}`).emit('chat_unread_count_updated', {
+        unreadCount,
+      });
+    }
+  } catch (err) {
+    console.warn('[Socket] Failed to broadcast unread count:', err);
+  }
+};
+
 export const broadcastNewMessage = (
   conversationId: string,
   message: any,
@@ -308,6 +345,13 @@ export const broadcastNewMessage = (
     io.to(`shop_${conversation.shopId}`).emit(
       'conversation_updated',
       conversation,
+    );
+
+    const isFromUser =
+      (notifyOptions?.senderType || message?.senderType) === 'user';
+    void broadcastUnreadCountChanged(
+      isFromUser ? 'seller' : 'user',
+      isFromUser ? conversation.shopId : conversation.userId,
     );
   }
 

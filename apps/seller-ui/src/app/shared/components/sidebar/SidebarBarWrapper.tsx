@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import useSidebar from '@/app/hooks/useSidebar';
 import { useSeller } from '@/app/hooks/useSeller';
+import { useSellerUnreadChatCount } from '@/app/hooks/useSellerUnreadChatCount';
 import Logo from '@/app/configs/logo';
 import SidebarItem from './sidebar.item';
 import SidebarMenu from './sidebar.menu';
@@ -26,6 +27,7 @@ const SidebarBarWrapper = () => {
   const { activeSidebarItem, setActiveSidebarItem } = useSidebar();
   const pathname = usePathname();
   const { seller } = useSeller();
+  const unreadChatCount = useSellerUnreadChatCount(seller?.shop?.id);
 
   console.log(seller);
   useEffect(() => {
@@ -128,6 +130,13 @@ const SidebarBarWrapper = () => {
             href="/dashboard/inbox"
             icon={<Mail className="w-[19px] h-[19px]" />}
             isActive={checkIsActive('/dashboard/inbox')}
+            badge={
+              unreadChatCount > 0
+                ? unreadChatCount > 99
+                  ? '99+'
+                  : unreadChatCount
+                : undefined
+            }
           />
           <SidebarItem
             title="Settings"

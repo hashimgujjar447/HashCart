@@ -8,10 +8,11 @@ interface Props {
   title: string;
   isActive?: boolean;
   href: string;
+  badge?: number | string;
   onClick?: (e: React.MouseEvent) => void;
 }
 
-const SidebarItem = ({ icon, title, isActive, href, onClick }: Props) => {
+const SidebarItem = ({ icon, title, isActive, href, badge, onClick }: Props) => {
   return (
     <Link
       href={href}
@@ -32,6 +33,11 @@ const SidebarItem = ({ icon, title, isActive, href, onClick }: Props) => {
       <span className="text-[14px] leading-tight font-medium tracking-tight">
         {title}
       </span>
+      {badge !== undefined && badge !== '' && badge !== 0 && (
+        <span className="ml-auto px-1.5 py-0.5 min-w-[20px] text-center rounded-full text-[10px] font-bold bg-blue-600 text-white shrink-0">
+          {badge}
+        </span>
+      )}
     </Link>
   );
 };

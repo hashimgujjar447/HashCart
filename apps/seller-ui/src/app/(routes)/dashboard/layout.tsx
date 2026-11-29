@@ -1,8 +1,8 @@
 import SidebarBarWrapper from '@/app/shared/components/sidebar/SidebarBarWrapper';
 import SellerGuard from '@/app/shared/components/guards/SellerGuard';
 import SellerNotificationBell from '@/app/shared/components/notifications/seller-notification-bell';
-import Link from 'next/link';
-import { Mail, ExternalLink } from 'lucide-react';
+import SellerInboxShortcut from '@/app/shared/components/notifications/seller-inbox-shortcut';
+import { ExternalLink } from 'lucide-react';
 import React from 'react';
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
@@ -26,13 +26,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
             </div>
 
             <div className="flex items-center gap-2.5">
-              <Link
-                href="/dashboard/inbox"
-                className="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
-                title="Customer Inquiries"
-              >
-                <Mail size={18} />
-              </Link>
+              <SellerInboxShortcut />
 
               <SellerNotificationBell />
 
