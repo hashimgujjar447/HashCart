@@ -56,6 +56,12 @@ app.use(
     proxyReqPathResolver: (req) => `/chat${req.url}`,
   }),
 );
+app.use(
+  '/notifications',
+  proxy('http://localhost:6001', {
+    proxyReqPathResolver: (req) => `/notifications${req.url}`,
+  }),
+);
 
 app.use(errorMiddleware);
 

@@ -11,6 +11,7 @@ import {
   sendOrderStatusUpdateEmail,
   sendOrderCancelledEmail,
 } from '../../../../packages/utils/email';
+import { createNotification } from '../../../../packages/utils/notifications';
 
 const toEmailOrderSummary = (
   order: any,
@@ -61,6 +62,24 @@ const dispatchOrderPlacedEmails = async (
         : [];
 
     const shopMap = new Map(shops.map((s) => [s.id, s]));
+    const grandTotal = createdOrders.reduce(
+      (sum, o) => sum + Number(o.totalAmount || 0),
+      0,
+    );
+
+    // Create buyer in-app notification
+    void createNotification({
+      recipientType: 'user',
+      recipientId: userId,
+      title:
+        createdOrders.length > 1
+          ? `Orders Confirmed (${createdOrders.length} Stores)`
+          : `Order #${String(createdOrders[0].id).slice(-8).toUpperCase()} Confirmed`,
+      message: `Your checkout total of $${grandTotal.toFixed(2)} has been placed and is queued for fulfillment.`,
+      type: 'order',
+      redirectLink: '/profile?tab=orders',
+      metadata: { orderIds: createdOrders.map((o) => o.id) },
+    });
 
     if (user?.email) {
       const summaries = createdOrders.map((o) =>
@@ -79,6 +98,19 @@ const dispatchOrderPlacedEmails = async (
     for (const order of createdOrders) {
       if (!order.shopId) continue;
       const shop = shopMap.get(order.shopId);
+      const orderRef = `#${String(order.id).slice(-8).toUpperCase()}`;
+
+      // Create merchant in-app notification
+      void createNotification({
+        recipientType: 'seller',
+        recipientId: order.shopId,
+        title: `New Order ${orderRef}`,
+        message: `${user?.name || 'A customer'} placed a $${Number(order.totalAmount || 0).toFixed(2)} order.`,
+        type: 'order',
+        redirectLink: '/dashboard/orders',
+        metadata: { orderId: order.id },
+      });
+
       const sellerEmail = shop?.sellers?.email;
       if (!sellerEmail) continue;
 
@@ -903,6 +935,34 @@ const dispatchOrderCancellationEmails = (
   cancelledBy: 'buyer' | 'seller',
 ) => {
   const summary = toEmailOrderSummary(cancelledOrder, orderRecord.shop?.name);
+  const orderRef = `#${String(cancelledOrder.id).slice(-8).toUpperCase()}`;
+
+  if (orderRecord.userId) {
+    void createNotification({
+      recipientType: 'user',
+      recipientId: orderRecord.userId,
+      title: `Order ${orderRef} Cancelled`,
+      message:
+        cancelledBy === 'buyer'
+          ? `Your order ${orderRef} was cancelled and reserved items were released.`
+          : `Store cancelled order ${orderRef}${orderRecord.shop?.name ? ` (${orderRecord.shop.name})` : ''}.`,
+      type: 'order',
+      redirectLink: '/profile?tab=orders',
+      metadata: { orderId: cancelledOrder.id },
+    });
+  }
+
+  if (cancelledBy === 'buyer' && orderRecord.shopId) {
+    void createNotification({
+      recipientType: 'seller',
+      recipientId: orderRecord.shopId,
+      title: `Order ${orderRef} Cancelled by Buyer`,
+      message: `${orderRecord.user?.name || 'Customer'} cancelled order ${orderRef}. Item stock was restored.`,
+      type: 'order',
+      redirectLink: '/dashboard/orders',
+      metadata: { orderId: cancelledOrder.id },
+    });
+  }
 
   if (orderRecord.user?.email) {
     void sendOrderCancelledEmail({
@@ -1051,12 +1111,30 @@ export const updateOrderStatus = async (
 
     if (status === 'Cancelled') {
       dispatchOrderCancellationEmails(order, updatedOrder, 'seller');
-    } else if (order.user?.email) {
-      void sendOrderStatusUpdateEmail({
-        to: order.user.email,
-        customerName: order.user.name || 'Customer',
-        order: toEmailOrderSummary(updatedOrder, order.shop?.name),
-      });
+    } else {
+      const orderRef = `#${String(updatedOrder.id).slice(-8).toUpperCase()}`;
+      const isDelivered = status === 'Delivered' || status === 'Completed';
+      if (order.userId) {
+        void createNotification({
+          recipientType: 'user',
+          recipientId: order.userId,
+          title: `Order ${orderRef}: ${status}`,
+          message: isDelivered
+            ? `Your order from ${order.shop?.name || 'the store'} has been delivered! Tap to leave a verified review.`
+            : `Your order from ${order.shop?.name || 'the store'} is now ${status}.`,
+          type: 'order',
+          redirectLink: '/profile?tab=orders',
+          metadata: { orderId: updatedOrder.id, status },
+        });
+      }
+
+      if (order.user?.email) {
+        void sendOrderStatusUpdateEmail({
+          to: order.user.email,
+          customerName: order.user.name || 'Customer',
+          order: toEmailOrderSummary(updatedOrder, order.shop?.name),
+        });
+      }
     }
 
     return res.status(200).json({

@@ -22,6 +22,7 @@ import {
 import bcrypt from 'bcryptjs';
 import jwt, { JsonWebTokenError } from 'jsonwebtoken';
 import { setCookie } from '../utils/cookies/setCookie';
+import { createNotification } from '../../../../packages/utils/notifications';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -1705,6 +1706,19 @@ export const addReview = async (
       }
     }
 
+    // Notify merchant about verified buyer review
+    void createNotification({
+      recipientType: 'seller',
+      recipientId: shopId,
+      title: existingReview
+        ? `Updated ${parsedRating}★ Review`
+        : `New ${parsedRating}★ Verified Review`,
+      message: `${savedReview?.user?.name || req.user?.name || 'A verified buyer'} rated your store ${parsedRating}/5: "${comment.trim().slice(0, 70)}"`,
+      type: 'review',
+      redirectLink: '/dashboard',
+      metadata: { shopId, productId, rating: parsedRating },
+    });
+
     return res.status(200).json({
       success: true,
       message: existingReview
@@ -1747,7 +1761,7 @@ export const toggleFollowShop = async (
 
     const user = await prisma.users.findUnique({
       where: { id: userId },
-      select: { following: true },
+      select: { name: true, following: true },
     });
 
     const currentFollowing: string[] = user?.following || [];
@@ -1779,6 +1793,18 @@ export const toggleFollowShop = async (
 
     await delCacheByPattern('cache:shops:*');
     await delCacheByPattern(`cache:shop:${shopId}*`);
+
+    if (action === 'followed') {
+      void createNotification({
+        recipientType: 'seller',
+        recipientId: shopId,
+        title: 'New Store Follower',
+        message: `${user?.name || 'A shopper'} started following ${shop.name}!`,
+        type: 'follow',
+        redirectLink: '/dashboard',
+        metadata: { shopId, userId },
+      });
+    }
 
     return res.status(200).json({
       success: true,

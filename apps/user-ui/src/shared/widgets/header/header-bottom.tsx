@@ -4,6 +4,7 @@ import { navItems } from '@/config/constants';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStore } from '@/store';
+import NotificationBell from '@/shared/components/notifications/notification-bell';
 import {
   Menu,
   ChevronDown,
@@ -180,6 +181,8 @@ const HeaderBottom = ({ user, isLoading }: props) => {
                 </span>
               )}
             </Link>
+
+            <NotificationBell user={user} compact />
           </div>
         )}
       </div>

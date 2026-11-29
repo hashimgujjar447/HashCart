@@ -7,6 +7,7 @@ import { errorMiddleware } from '../../../packages/error-handler/error-middlewar
 import cookieParser from 'cookie-parser';
 import authRouter from './routes/auth.route';
 import chatRouter from './routes/chat.route';
+import notificationRouter from './routes/notification.route';
 import { initSocket } from './socket';
 import { connectRedis } from '../../../packages/redis/redis';
 import swaggerUi from 'swagger-ui-express';
@@ -40,6 +41,7 @@ app.get('/docs-json', (req, res) => {
   res.json(swaggerDocument);
 });
 
+app.use('/notifications', notificationRouter);
 app.use('/chat', chatRouter);
 app.use('/', authRouter);
 

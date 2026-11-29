@@ -18,30 +18,34 @@ flowchart TD
     end
 
     subgraph Microservices["Backend Microservices Layer"]
-        AuthService["Auth & Identity (auth-service)<br/>Port: 6001<br/>JWT Auth • OTP • ImageKit • Addresses • Shop Setup"]
+        AuthService["Auth, Chat & Notifications (auth-service)<br/>Port: 6001<br/>JWT Auth • OTP • Socket.io • Chat • Notifications • Addresses"]
         ProductService["Catalog & Products (product-service)<br/>Port: 6002<br/>Product CRUD • Live Search • Filters • Offers • Discounts"]
-        OrderService["Checkout & Orders (order-service)<br/>Port: 6004<br/>Redis Sessions • Stripe Connect • Atomic Order Splitting"]
+        OrderService["Checkout & Orders (order-service)<br/>Port: 6004<br/>Redis Sessions • Stripe • Order Splitting • Nodemailer Emails"]
         KafkaService["Analytics Worker (kafka-service)<br/>Consumer Daemon • User & Shop Insights Aggregator"]
     end
 
     subgraph StorageInfra["Data & Cloud Infrastructure"]
         MongoDB[("MongoDB Atlas<br/>Prisma ORM")]
-        RedisDB[("Redis Cache<br/>Cart, Wishlist & Sessions")]
+        RedisDB[("Redis Cache & Pub/Sub<br/>Cart, Sessions & Live Alerts")]
         KafkaCluster["Apache Kafka<br/>Event Bus (users-event)"]
         StripeAPI["Stripe API<br/>PaymentIntents & Webhooks"]
         ImageKitCDN["ImageKit CDN<br/>Avatars & Product Media"]
+        SMTPMailer["SMTP / Nodemailer<br/>OTP & Order Emails"]
     end
 
     UserUI -->|REST API Requests| APIGateway
     SellerUI -->|REST API Requests| APIGateway
+    UserUI <-->|Socket.io Realtime| AuthService
+    SellerUI <-->|Socket.io Realtime| AuthService
 
-    APIGateway -->|/auth, /shop| AuthService
+    APIGateway -->|/auth, /shop, /chat, /notifications| AuthService
     APIGateway -->|/product| ProductService
     APIGateway -->|/order| OrderService
 
     AuthService --> MongoDB
     AuthService --> RedisDB
     AuthService --> ImageKitCDN
+    AuthService --> SMTPMailer
 
     ProductService --> MongoDB
     ProductService --> RedisDB
@@ -50,6 +54,7 @@ flowchart TD
     OrderService --> MongoDB
     OrderService --> RedisDB
     OrderService --> StripeAPI
+    OrderService --> SMTPMailer
 
     UserUI -.->|Tracking Events| KafkaCluster
     KafkaCluster --> KafkaService
@@ -64,22 +69,22 @@ flowchart TD
 d:/MultiVendorEcommerce/
 ├── apps/
 │   ├── api-gateway/           # Port 8080 - Central reverse proxy, rate-limiting & CORS
-│   ├── auth-service/          # Port 6001 - User/Seller Auth, OTP, Address CRUD, Profile Avatars
+│   ├── auth-service/          # Port 6001 - Auth, OTP, Socket.io Chat, Notifications, Addresses
 │   ├── product-service/       # Port 6002 - Product CRUD, Live Search, Offers, Discount Codes
-│   ├── order-service/         # Port 6004 - Redis Checkout Sessions, COD & Stripe, Order Splitting
+│   ├── order-service/         # Port 6004 - Redis Checkout Sessions, COD & Stripe, Order Emails
 │   ├── kafka-service/         # Kafka consumer processing real-time user & merchant analytics
-│   ├── user-ui/               # Port 3000 - Customer marketplace, cart, checkout, tracking & profile
-│   └── seller-ui/             # Port 3001 - Merchant portal, inventory, discount management, analytics
+│   ├── user-ui/               # Port 3000 - Customer marketplace, live chat, bell alerts & profile
+│   └── seller-ui/             # Port 3001 - Merchant portal, live inbox, alerts, payments & analytics
 ├── packages/
 │   ├── components/            # Shared UI component primitives
 │   ├── error-handler/         # Centralized error classes (AuthError, ValidationError, NotFoundError)
-│   ├── libs/                  # Global shared Prisma database client instance
+│   ├── libs/                  # Global shared Prisma database client & ImageKit helpers
 │   ├── middleware/            # Shared Express authentication & validation middlewares
-│   ├── redis/                 # Global Redis client configuration & connection singleton
+│   ├── redis/                 # Global Redis client configuration & Pub/Sub singleton
 │   ├── rich-text-editor/      # TipTap WYSIWYG rich text editor for seller descriptions
-│   └── utils/                 # Token helpers, Kafka producers, ImageKit helpers
+│   └── utils/                 # Shared Nodemailer templates (email/), Notification Pub/Sub (notifications/), Kafka
 └── prisma/
-    └── schema.prisma          # Unified MongoDB schema defining Users, Sellers, Shops, Products, Orders
+    └── schema.prisma          # Unified MongoDB schema (Users, Sellers, Shops, Products, Orders, Reviews, Chat, Notifications)
 ```
 
 ---
@@ -89,12 +94,12 @@ d:/MultiVendorEcommerce/
 | Service | Port | Endpoint Prefix | Core Responsibility |
 | :--- | :--- | :--- | :--- |
 | **API Gateway** | `8080` | `http://localhost:8080` | Reverse proxy routing, rate-limiting, CORS, cookie forwarding |
-| **Auth Service** | `6001` | `/auth`, `/shop` | Customer/Seller accounts, OTP verification, addresses, ImageKit avatars |
+| **Auth Service** | `6001` | `/auth`, `/shop`, `/chat`, `/notifications` | Accounts, OTP, addresses, ImageKit avatars, Socket.io server, Chat & Notifications |
 | **Product Service** | `6002` | `/product` | Product catalog, live search, categories, flash deals, discount coupons |
-| **Order Service** | `6004` | `/order` | Payment sessions, Stripe PaymentIntents, multi-vendor order splitting |
+| **Order Service** | `6004` | `/order` | Payment sessions, Stripe PaymentIntents, multi-vendor splitting, transactional emails |
 | **Kafka Service** | *Daemon* | *Internal* | Consumes `users-event` topic, persists visitor and shop analytics |
-| **User UI** | `3000` | `http://localhost:3000` | Customer storefront, search, cart, checkout, live order tracking, profile |
-| **Seller UI** | `3001` | `http://localhost:3001` | Merchant dashboard, product management, analytics, order fulfillment |
+| **User UI** | `3000` | `http://localhost:3000` | Customer storefront, search, cart, checkout, tracking, live chat, bell alerts & profile |
+| **Seller UI** | `3001` | `http://localhost:3001` | Merchant dashboard, products, analytics, fulfillment, live inbox, bell alerts & payments |
 
 ---
 
@@ -127,9 +132,9 @@ d:/MultiVendorEcommerce/
   - Interactive timeline showing `Order Placed` ➔ `Processing` ➔ `Shipped` ➔ `Delivered`.
   - Responsive **Vertical Timeline on Mobile** (`sm:hidden`) and horizontal stepper on desktop.
   - Cancelled order state with date badge and inventory restoration alert.
-- **Customer Profile & Address Book**:
-  - User details update with ImageKit avatar photo change.
-  - Truncated email display preventing mobile horizontal overflow.
+- **Customer Profile, Inbox & Address Book**:
+  - User details update with ImageKit avatar photo change and truncated email display preventing mobile overflow.
+  - **Synced Profile Inbox Tab (`/profile?tab=inbox`)**: Displays live seller conversations via `/chat/user-conversations` + Socket.io; clicking any store opens `/inbox?shopId=...`.
   - Full delivery address management (Add, Edit, Delete, Set Default) with responsive modal.
 
 ---
@@ -178,10 +183,10 @@ HashCart includes an end-to-end, bi-directional live messaging system connecting
   - Room architecture: `user_{userId}` (customer alerts), `shop_{shopId}` (merchant alerts), and `conv_{conversationId}` (live message feed).
   - Live typing indicator signals (`user_typing` & `user_stop_typing`) with pulsing UI animations.
   - Instant `seen` receipt indicators (`Check` ➔ `CheckCheck`).
-- **Buyer Inbox (`user-ui` at `/inbox`)**:
+- **Buyer Inbox (`user-ui` at `/inbox` & `/profile?tab=inbox`)**:
   - Split-screen desktop / full-screen mobile view with conversation search.
-  - Automatically targets and opens store chats when clicking **"Chat with Seller"** from product cards or quick view modals.
-  - Real-time unread badges and store status indicators.
+  - **Draft-First Conversations**: Clicking **"Chat with Seller"** (`/inbox?shopId=...`) opens a temporary draft thread immediately so you can start typing right away; empty drafts aren't saved to MongoDB unless you actually send a message.
+  - Real-time conversation unread badges, quick starter prompts, and synced threads inside the Profile Inbox tab.
 - **Merchant Inbox (`seller-ui` at `/dashboard/inbox`)**:
   - Integrated into the dark dashboard suite.
   - Live customer inquiry list with search by buyer name/email.
@@ -196,6 +201,22 @@ HashCart includes an end-to-end, bi-directional live messaging system connecting
 | `/chat/send-message` | `POST` | Yes (JWT) | Persists new message, updates unread counters, and triggers Socket broadcast |
 | `/chat/mark-seen/:conversationId` | `PUT` | Yes (JWT) | Resets unread count and marks opposing messages as seen |
 | `/chat/unread-count` | `GET` | Yes (JWT) | Returns total unread messages count for notification badges |
+
+---
+
+### 🔔 In-App Real-Time Notification Center
+HashCart provides a cross-service, database-persisted notification center with live **Redis Pub/Sub ➔ Socket.io** push delivery:
+- **Prisma `notifications` Model:** Tracks `recipientType` (`user` | `seller`), `recipientId`, `title`, `message`, `type` (`order` | `review` | `message` | `follow`), `redirectLink`, and `isRead`.
+- **Cross-Service Redis Pub/Sub Bridge (`packages/utils/notifications`):** Microservices like `order-service` persist notifications in MongoDB and publish events over `hashcart:notifications`, which `auth-service` (`socket.ts`) relays instantly to connected `user_{id}` and `shop_{id}` rooms (`new_notification`).
+- **Event Triggers:** Order placement (buyer + split merchants), order fulfillment updates (`Processing`, `Shipped`, `Delivered`, `Cancelled`), verified buyer reviews, store follows, and first unread chat messages.
+- **Buyer & Merchant Header Bells:** Responsive Bell dropdowns in [`user-ui`](file:///d:/MultiVendorEcommerce/apps/user-ui/src/shared/components/notifications/notification-bell.tsx) and [`seller-ui`](file:///d:/MultiVendorEcommerce/apps/seller-ui/src/app/shared/components/notifications/seller-notification-bell.tsx) with `All` / `Unread` filters, single/bulk mark-as-read, delete actions, and deep-link navigation.
+
+| Notification Endpoint | Method | Auth Required | Purpose |
+| :--- | :---: | :---: | :--- |
+| `/notifications` / `/notifications/seller` | `GET` | Yes (User / Seller) | Fetches latest notifications and unread count |
+| `/notifications/mark-read/:id` (`/seller/mark-read/:id`) | `PUT` | Yes (User / Seller) | Marks a single notification as read |
+| `/notifications/mark-all-read` (`/seller/mark-all-read`) | `PUT` | Yes (User / Seller) | Marks all notifications for the caller as read |
+| `/notifications/:id` (`/seller/:id`) | `DELETE` | Yes (User / Seller) | Deletes a notification record |
 
 ---
 
@@ -255,10 +276,10 @@ HashCart includes an end-to-end, bi-directional live messaging system connecting
 | **Customer Reviews & Ratings Engine** | ✅ Complete | Verified Buyer check (Delivered/Completed order), 5★ modal, shop & product rating auto-update |
 | **Responsive Design & Mobile UI** | ✅ Complete | 4-col laptop grid, mobile drawer, snap carousel, transparent scrollbars |
 | **Event Analytics via Kafka** | ✅ Complete | Visitor tracking, shop analytics, and device logging |
-| **Real-Time Customer-Seller Chat** | ✅ Complete | Socket.io pipeline, active Buyer Inbox (`/inbox`), Merchant Inbox (`/dashboard/inbox`), typing indicators, unread badges |
+| **Real-Time Customer-Seller Chat** | ✅ Complete | Socket.io pipeline, draft-first Buyer Inbox (`/inbox`), synced Profile Inbox tab, Merchant Inbox (`/dashboard/inbox`), typing indicators |
 | **Transactional Email Notifications** | ✅ Complete | Nodemailer HTML order confirmation invoices, merchant order alerts, status updates & cancellation emails |
-| **In-App Notification Center** | ⏳ Planned | Real-time database alerts for orders, offers, and seller messages |
-| **Seller Payouts & Stripe Connect** | ⏳ Planned | Vendor balance withdrawals and payout management |
+| **In-App Notification Center** | ✅ Complete | Prisma `notifications` model, Redis Pub/Sub ➔ Socket.io push alerts, live Bell dropdowns in `user-ui` & `seller-ui` |
+| **Seller Payouts & Automated Transfers** | 🚧 Partial | Payments ledger (`90/10` split, escrow vs. available balance) & Stripe Express onboarding link live; automated payout withdrawals remain planned |
 | **Super Admin Platform Dashboard** | ⏳ Planned | Platform governance, seller verification, and commission reports |
 
 ---
@@ -276,71 +297,56 @@ HashCart includes an end-to-end, bi-directional live messaging system connecting
 ### 1. Installation
 Clone the repository and install all dependencies:
 ```bash
-git clone https://github.com/MuhammadHashim/MultiVendorEcommerce.git
+git clone https://github.com/hashimgujjar447/HashCart.git
 cd MultiVendorEcommerce
 npm install
 ```
 
 ### 2. Environment Configuration
 
-Create `.env` files in the respective app directories:
+Configure your root `.env` (shared across backend microservices) and frontend `.env` files:
 
-#### **`apps/api-gateway/.env`**:
+#### **Root `.env`** (Database, Redis, JWT, SMTP, Stripe, ImageKit, Kafka):
 ```env
-PORT=8080
-AUTH_SERVICE_URL=http://localhost:6001
-PRODUCT_SERVICE_URL=http://localhost:6002
-ORDER_SERVICE_URL=http://localhost:6004
-FRONTEND_URL=http://localhost:3000
-SELLER_FRONTEND_URL=http://localhost:3001
-REDIS_URL=redis://127.0.0.1:6379
-```
-
-#### **`apps/auth-service/.env`**:
-```env
-PORT=6001
 DATABASE_URL="mongodb+srv://<user>:<password>@cluster0.mongodb.net/multivendor"
-REDIS_URL=redis://127.0.0.1:6379
-JWT_SECRET_KEY="your_jwt_secret"
-JWT_REFRESH_TOKEN_KEY="your_refresh_secret"
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_USERNAME=
+REDIS_PASSWORD=
+
+ACCESS_TOKEN_SECRET="your_access_token_secret"
+REFRESH_TOKEN_SECRET="your_refresh_token_secret"
+
 SMTP_HOST="smtp.gmail.com"
 SMTP_PORT=465
 SMTP_SERVICE="gmail"
-SMTP_MAIL="your_email@gmail.com"
-SMTP_PASSWORD="your_app_password"
-IMAGEKIT_PUBLIC_KEY="public_..."
-IMAGEKIT_PRIVATE_KEY="private_..."
-IMAGEKIT_URL_ENDPOINT="https://ik.imagekit.io/..."
-```
+SMTP_USER="your_email@gmail.com"
+SMTP_PASS="your_16_char_gmail_app_password"
 
-#### **`apps/product-service/.env`**:
-```env
-PORT=6002
-DATABASE_URL="mongodb+srv://<user>:<password>@cluster0.mongodb.net/multivendor"
-REDIS_URL=redis://127.0.0.1:6379
-IMAGEKIT_PUBLIC_KEY="public_..."
-IMAGEKIT_PRIVATE_KEY="private_..."
-IMAGEKIT_URL_ENDPOINT="https://ik.imagekit.io/..."
-```
-
-#### **`apps/order-service/.env`**:
-```env
-PORT=6004
-DATABASE_URL="mongodb+srv://<user>:<password>@cluster0.mongodb.net/multivendor"
-REDIS_URL=redis://127.0.0.1:6379
 STRIPE_SECRET_KEY="sk_test_..."
 STRIPE_WEBHOOK_SECRET="whsec_..."
+
+IMAGEKIT_PUBLIC_KEY="public_..."
+IMAGEKIT_PRIVATE_KEY="private_..."
+IMAGEKIT_URL_ENDPOINT="https://ik.imagekit.io/..."
+
+KAFKA_API_KEY="your_kafka_key"
+KAFKA_API_SECRET="your_kafka_secret"
+
+FRONTEND_URL=http://localhost:3000
+SELLER_FRONTEND_URL=http://localhost:3001
 ```
 
-#### **`apps/user-ui/.env.local`**:
+#### **`apps/user-ui/.env`**:
 ```env
-NEXT_PUBLIC_API_GATEWAY_URL=http://localhost:8080
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+NEXT_PUBLIC_SERVER_URL=http://localhost:8080
+NEXT_PUBLIC_SOCKET_URL=http://localhost:6001
 ```
 
-#### **`apps/seller-ui/.env.local`**:
+#### **`apps/seller-ui/.env`**:
 ```env
-NEXT_PUBLIC_API_GATEWAY_URL=http://localhost:8080
+NEXT_PUBLIC_SERVER_URL=http://localhost:8080
+NEXT_PUBLIC_SOCKET_URL=http://localhost:6001
 ```
 
 ---
@@ -394,10 +400,9 @@ npx nx serve seller-ui
 ## 🔮 Future Roadmap
 
 ```
-├── 1. In-App Notification Center        ➔ Live database-backed alerts in buyer & seller headers
-├── 2. Automated Seller Payout Transfers ➔ Stripe Connect withdrawal requests & payout ledger
-├── 3. Unread Chat Header Badges         ➔ Live unread message count indicators in navigation headers
-└── 4. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
+├── 1. Automated Seller Payout Transfers ➔ Stripe Connect withdrawal requests & payout ledger
+├── 2. Unread Chat Header Badges         ➔ Live unread message count indicators in navigation headers
+└── 3. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
 ```
 
 ---

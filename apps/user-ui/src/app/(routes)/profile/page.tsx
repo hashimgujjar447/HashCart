@@ -10,7 +10,6 @@ import {
   User,
   ShoppingBag,
   MessageSquare,
-  Bell,
   MapPin,
   Lock,
   LogOut,
@@ -24,14 +23,12 @@ import ProfileTab from '@/shared/modules/profile/profile-tab';
 import ShippingAddressTab from '@/shared/modules/profile/shipping-address-tab';
 import OrdersTab from '@/shared/modules/profile/orders-tab';
 import InboxTab from '@/shared/modules/profile/inbox-tab';
-import NotificationsTab from '@/shared/modules/profile/notifications-tab';
 import ChangePasswordTab from '@/shared/modules/profile/change-password-tab';
 
 type TabType =
   | 'profile'
   | 'orders'
   | 'inbox'
-  | 'notifications'
   | 'address'
   | 'password';
 
@@ -78,7 +75,7 @@ const ProfileContent = () => {
   });
 
   useEffect(() => {
-    if (tabParam && ['profile', 'orders', 'inbox', 'notifications', 'address', 'password'].includes(tabParam)) {
+    if (tabParam && ['profile', 'orders', 'inbox', 'address', 'password'].includes(tabParam)) {
       setActiveTab(tabParam);
     }
   }, [tabParam]);
@@ -118,7 +115,6 @@ const ProfileContent = () => {
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'orders', label: 'My Orders', icon: ShoppingBag },
     { id: 'inbox', label: 'Inbox', icon: MessageSquare },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'address', label: 'Shipping Address', icon: MapPin },
     { id: 'password', label: 'Change Password', icon: Lock },
   ];
@@ -345,7 +341,6 @@ const ProfileContent = () => {
               <OrdersTab onStatsLoaded={(newStats) => setStats(newStats)} />
             )}
             {activeTab === 'inbox' && <InboxTab />}
-            {activeTab === 'notifications' && <NotificationsTab />}
             {activeTab === 'address' && (
               <ShippingAddressTab
                 redirectUrl={redirectParam}

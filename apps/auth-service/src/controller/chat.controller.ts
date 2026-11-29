@@ -325,7 +325,7 @@ export const sendMessage = async (
 
     const trimmedText = String(text).trim();
     const isUser = req.role === 'user';
-    const senderType = isUser ? 'user' : 'seller';
+    const senderType: 'user' | 'seller' = isUser ? 'user' : 'seller';
     const senderId = (isUser ? req.user?.id : req.seller?.shop?.id) || '';
 
     let conversation: any = null;
@@ -398,6 +398,10 @@ export const sendMessage = async (
       },
     });
 
+    const recipientWasRead = isUser
+      ? (conversation.unreadBySeller || 0) === 0
+      : (conversation.unreadByUser || 0) === 0;
+
     // Update conversation metadata and unread counters
     const updatedConversation = await prisma.conversations.update({
       where: { id: conversation.id },
@@ -431,7 +435,11 @@ export const sendMessage = async (
     });
 
     // Broadcast in real-time over Socket.io
-    broadcastNewMessage(conversation.id, message, updatedConversation);
+    broadcastNewMessage(conversation.id, message, updatedConversation, {
+      notifyFirstUnread: recipientWasRead,
+      senderType,
+      text: trimmedText,
+    });
 
     return res.status(201).json({
       success: true,

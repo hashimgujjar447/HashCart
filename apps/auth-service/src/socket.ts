@@ -1,8 +1,60 @@
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { Server as HTTPServer } from 'http';
 import prisma from '../../../packages/libs/prisma/index.js';
+import { redisClient } from '../../../packages/redis/redis.js';
+import {
+  NOTIFICATION_CHANNEL,
+  NotificationRecipientType,
+  registerLocalNotificationEmitter,
+  createNotification,
+} from '../../../packages/utils/notifications/index.js';
 
 let io: SocketIOServer | null = null;
+let redisSubscriberStarted = false;
+
+const emitNotificationToSocketRoom = (
+  recipientType: NotificationRecipientType,
+  recipientId: string,
+  notification: any,
+) => {
+  if (!io || !recipientId || !notification) return;
+  const room =
+    recipientType === 'seller'
+      ? `shop_${recipientId}`
+      : `user_${recipientId}`;
+  io.to(room).emit('new_notification', notification);
+};
+
+const initNotificationRedisBridge = async () => {
+  if (redisSubscriberStarted || !redisClient.isOpen) return;
+  redisSubscriberStarted = true;
+
+  try {
+    const subscriber = redisClient.duplicate();
+    subscriber.on('error', (err) => {
+      console.warn('[Notification Bridge] Redis subscriber error:', err?.message || err);
+    });
+    await subscriber.connect();
+    await subscriber.subscribe(NOTIFICATION_CHANNEL, (rawPayload: string) => {
+      try {
+        const parsed = JSON.parse(rawPayload);
+        if (parsed?.recipientType && parsed?.recipientId && parsed?.notification) {
+          emitNotificationToSocketRoom(
+            parsed.recipientType,
+            parsed.recipientId,
+            parsed.notification,
+          );
+        }
+      } catch (parseErr) {
+        console.warn('[Notification Bridge] Failed to parse payload:', parseErr);
+      }
+    });
+    console.log('Notification Redis Pub/Sub bridge listening');
+  } catch (err) {
+    redisSubscriberStarted = false;
+    console.warn('[Notification Bridge] Failed to start Redis subscriber:', err);
+  }
+};
 
 // Track online entities: id -> Set of socketIds
 const onlineUsers = new Map<string, Set<string>>();
@@ -111,6 +163,10 @@ export const initSocket = (server: HTTPServer): SocketIOServer => {
           });
 
           const isUser = senderType === 'user';
+          const recipientWasRead = isUser
+            ? (conversation.unreadBySeller || 0) === 0
+            : (conversation.unreadByUser || 0) === 0;
+
           const updatedConversation = await prisma.conversations.update({
             where: { id: conversationId },
             data: {
@@ -143,17 +199,15 @@ export const initSocket = (server: HTTPServer): SocketIOServer => {
             },
           });
 
-          // Broadcast to active conversation room
-          io?.to(`conv_${conversationId}`).emit('new_message', createdMessage);
-
-          // Notify user and shop channels to refresh list & unread counters
-          io?.to(`user_${conversation.userId}`).emit(
-            'conversation_updated',
+          broadcastNewMessage(
+            conversationId,
+            createdMessage,
             updatedConversation,
-          );
-          io?.to(`shop_${conversation.shopId}`).emit(
-            'conversation_updated',
-            updatedConversation,
+            {
+              notifyFirstUnread: recipientWasRead,
+              senderType,
+              text: text.trim(),
+            },
           );
         } catch (error) {
           console.error('Socket send_message error:', error);
@@ -226,6 +280,9 @@ export const initSocket = (server: HTTPServer): SocketIOServer => {
     });
   });
 
+  registerLocalNotificationEmitter(emitNotificationToSocketRoom);
+  void initNotificationRedisBridge();
+
   console.log('Socket.io server initialized successfully on auth-service');
   return io;
 };
@@ -236,15 +293,47 @@ export const broadcastNewMessage = (
   conversationId: string,
   message: any,
   conversation: any,
+  notifyOptions?: {
+    notifyFirstUnread?: boolean;
+    senderType?: 'user' | 'seller';
+    text?: string;
+  },
 ) => {
-  if (!io) return;
-  io.to(`conv_${conversationId}`).emit('new_message', message);
-  io.to(`user_${conversation.userId}`).emit(
-    'conversation_updated',
-    conversation,
-  );
-  io.to(`shop_${conversation.shopId}`).emit(
-    'conversation_updated',
-    conversation,
-  );
+  if (io) {
+    io.to(`conv_${conversationId}`).emit('new_message', message);
+    io.to(`user_${conversation.userId}`).emit(
+      'conversation_updated',
+      conversation,
+    );
+    io.to(`shop_${conversation.shopId}`).emit(
+      'conversation_updated',
+      conversation,
+    );
+  }
+
+  if (notifyOptions?.notifyFirstUnread && notifyOptions.senderType) {
+    const isFromUser = notifyOptions.senderType === 'user';
+    const preview = (notifyOptions.text || message?.text || '').slice(0, 80);
+    if (isFromUser) {
+      void createNotification({
+        recipientType: 'seller',
+        recipientId: conversation.shopId,
+        title: `New message from ${conversation.user?.name || 'Customer'}`,
+        message: preview,
+        type: 'message',
+        redirectLink: '/dashboard/inbox',
+        metadata: { conversationId },
+      });
+    } else {
+      void createNotification({
+        recipientType: 'user',
+        recipientId: conversation.userId,
+        title: `New reply from ${conversation.shop?.name || 'Store'}`,
+        message: preview,
+        type: 'message',
+        redirectLink: `/inbox?shopId=${conversation.shopId}`,
+        metadata: { conversationId, shopId: conversation.shopId },
+      });
+    }
+  }
 };

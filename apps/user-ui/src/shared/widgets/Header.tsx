@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import HeaderBottom from './header/header-bottom';
 import MobileNavDrawer from './header/mobile-nav-drawer';
+import NotificationBell from '@/shared/components/notifications/notification-bell';
 import { useUser } from '@/hooks/useUser';
 import { useStore } from '@/store';
 import axiosInstance from '@/utils/axiosInstance';
@@ -136,7 +137,7 @@ const Header = () => {
 
             {/* Brand Logo */}
             <Link href="/" className="flex items-center gap-1.5 shrink-0">
-              <span className="font-poppins font-black text-xl sm:text-2xl tracking-tight text-gray-900">
+              <span className="font-poppins font-black text-lg sm:text-2xl tracking-tight text-gray-900">
                 Hash<span className="text-blue-600">Cart</span>
               </span>
             </Link>
@@ -177,12 +178,14 @@ const Header = () => {
                 <MessageSquare size={18} />
               </Link>
 
+              <NotificationBell user={user} compact />
+
               <Link
                 href={user ? '/profile' : '/login'}
                 className="p-1 text-gray-700 hover:text-blue-600 rounded-full transition-colors ml-0.5"
                 title={user ? 'Profile' : 'Sign In'}
               >
-                <span className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 overflow-hidden">
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-600 overflow-hidden">
                   {user?.avatar?.url ? (
                     <img
                       src={user.avatar.url}
@@ -362,6 +365,9 @@ const Header = () => {
             >
               <MessageSquare className="w-5 h-5" />
             </Link>
+
+            {/* In-App Notifications */}
+            <NotificationBell user={user} />
 
             {/* User Sign In / Profile */}
             {!isLoading && user ? (
