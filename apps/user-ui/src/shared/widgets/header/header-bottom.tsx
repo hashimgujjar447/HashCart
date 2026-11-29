@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { useStore } from '@/store';
 import { useUnreadChatCount } from '@/hooks/useUnreadChatCount';
 import NotificationBell from '@/shared/components/notifications/notification-bell';
+import axiosInstance from '@/utils/axiosInstance';
+import { useQuery } from '@tanstack/react-query';
 import {
   Menu,
   ChevronDown,
@@ -21,7 +23,7 @@ type props = {
   isLoading: boolean;
 };
 
-const CATEGORIES = [
+const DEFAULT_CATEGORIES = [
   'Electronics',
   'Fashion',
   'Home & Kitchen',
@@ -30,6 +32,7 @@ const CATEGORIES = [
   'Books',
   'Toys & Games',
   'Health & Wellness',
+  'Grocery & Gourmet',
 ];
 
 const HeaderBottom = ({ user, isLoading }: props) => {
@@ -39,6 +42,24 @@ const HeaderBottom = ({ user, isLoading }: props) => {
   const unreadChatCount = useUnreadChatCount(user?.id);
   const pathname = usePathname();
   const deptRef = useRef<HTMLDivElement>(null);
+
+  const { data: fetchedCategories } = useQuery<string[]>({
+    queryKey: ['site-categories'],
+    queryFn: async () => {
+      try {
+        const res = await axiosInstance.get('/product/get-categories');
+        return Array.isArray(res.data?.categories) ? res.data.categories : [];
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const categories =
+    fetchedCategories && fetchedCategories.length > 0
+      ? fetchedCategories
+      : DEFAULT_CATEGORIES;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -89,7 +110,7 @@ const HeaderBottom = ({ user, isLoading }: props) => {
               <div className="px-4 py-2 border-b border-gray-50 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
                 Browse Categories
               </div>
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <Link
                   key={cat}
                   href={`/products?category=${encodeURIComponent(cat)}`}

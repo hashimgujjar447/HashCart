@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import axiosInstance from '@/utils/axiosInstance';
 import {
   X,
   Home,
@@ -26,7 +28,7 @@ interface MobileNavDrawerProps {
   unreadChatCount?: number;
 }
 
-const CATEGORIES = [
+const DEFAULT_CATEGORIES = [
   'Electronics',
   'Fashion',
   'Home & Kitchen',
@@ -35,6 +37,7 @@ const CATEGORIES = [
   'Books',
   'Toys & Games',
   'Health & Wellness',
+  'Grocery & Gourmet',
 ];
 
 const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
@@ -46,6 +49,24 @@ const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
 }) => {
   const pathname = usePathname();
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+
+  const { data: fetchedCategories } = useQuery<string[]>({
+    queryKey: ['site-categories'],
+    queryFn: async () => {
+      try {
+        const res = await axiosInstance.get('/product/get-categories');
+        return Array.isArray(res.data?.categories) ? res.data.categories : [];
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const categories =
+    fetchedCategories && fetchedCategories.length > 0
+      ? fetchedCategories
+      : DEFAULT_CATEGORIES;
 
   if (!isOpen) return null;
 
@@ -161,7 +182,7 @@ const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
 
             {categoriesOpen && (
               <div className="pl-9 pr-3 py-1 space-y-1 animate-in fade-in">
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <Link
                     key={cat}
                     href={`/products?category=${encodeURIComponent(cat)}`}

@@ -860,23 +860,39 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                           : 'Available'}
                       </td>
                     </tr>
-                    {product.specifications &&
-                      typeof product.specifications === 'object' &&
-                      Object.entries(product.specifications).map(
-                        ([k, v], idx) => (
-                          <tr
-                            key={k}
-                            className={idx % 2 === 0 ? '' : 'bg-slate-50/70'}
-                          >
-                            <td className="py-3 px-5 font-bold text-slate-700 capitalize">
-                              {k}
-                            </td>
-                            <td className="py-3 px-5 text-slate-900 font-medium">
-                              {String(v)}
-                            </td>
-                          </tr>
-                        ),
-                      )}
+                    {Array.isArray(product.specifications)
+                      ? product.specifications
+                          .filter((item: any) => item && (item.name || item.key))
+                          .map((item: any, idx: number) => (
+                            <tr
+                              key={`${item.name || item.key}-${idx}`}
+                              className={idx % 2 === 0 ? '' : 'bg-slate-50/70'}
+                            >
+                              <td className="py-3 px-5 font-bold text-slate-700 capitalize">
+                                {item.name || item.key}
+                              </td>
+                              <td className="py-3 px-5 text-slate-900 font-medium">
+                                {String(item.value ?? '')}
+                              </td>
+                            </tr>
+                          ))
+                      : product.specifications &&
+                        typeof product.specifications === 'object' &&
+                        Object.entries(product.specifications).map(
+                          ([k, v], idx) => (
+                            <tr
+                              key={k}
+                              className={idx % 2 === 0 ? '' : 'bg-slate-50/70'}
+                            >
+                              <td className="py-3 px-5 font-bold text-slate-700 capitalize">
+                                {k}
+                              </td>
+                              <td className="py-3 px-5 text-slate-900 font-medium">
+                                {String(v)}
+                              </td>
+                            </tr>
+                          ),
+                        )}
                   </tbody>
                 </table>
               </div>

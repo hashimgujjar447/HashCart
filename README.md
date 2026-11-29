@@ -1,6 +1,6 @@
 # 🛒 HashCart — Enterprise Multi-Vendor E-Commerce Platform
 
-HashCart is a high-performance, distributed, enterprise-grade multi-vendor e-commerce platform architected as a modular **Nx Monorepo**. It is powered by decoupled **Node.js/Express** microservices, modern server-rendered frontends on **Next.js 15/16 (App Router)**, distributed in-memory caching and session state with **Redis**, event-driven asynchronous streaming via **Apache Kafka**, cloud-hosted document persistence on **MongoDB Atlas** managed through **Prisma ORM**, media asset delivery with **ImageKit CDN**, and global payment processing powered by **Stripe Connect**.
+HashCart is a high-performance, distributed, multi-vendor e-commerce platform architected as a modular **Nx 23 Monorepo**. It combines decoupled **Node.js / Express 5** microservices, server-rendered **Next.js 16 (App Router)** + **React 19** frontends styled with **Tailwind CSS v4**, distributed caching & Pub/Sub via **Redis**, real-time bidirectional events with **Socket.io**, asynchronous analytics streaming over **Apache Kafka**, document persistence on **MongoDB Atlas** through **Prisma 6 ORM**, media management on **ImageKit CDN**, transactional HTML emails with **Nodemailer**, and **Stripe** payment processing.
 
 ---
 
@@ -9,8 +9,8 @@ HashCart is a high-performance, distributed, enterprise-grade multi-vendor e-com
 ```mermaid
 flowchart TD
     subgraph Clients["Frontend Applications"]
-        UserUI["Customer Storefront (user-ui)<br/>Port: 3000<br/>Next.js App Router • Tailwind CSS • Zustand"]
-        SellerUI["Merchant Portal (seller-ui)<br/>Port: 3001<br/>Next.js App Router • Recharts • TipTap"]
+        UserUI["Customer Storefront (user-ui)<br/>Port: 3000<br/>Next.js 16 • Tailwind v4 • Zustand • React Query"]
+        SellerUI["Merchant Portal (seller-ui)<br/>Port: 3001<br/>Next.js 16 • Recharts • TipTap • React Query"]
     end
 
     subgraph Gateway["API Gateway Layer"]
@@ -19,18 +19,18 @@ flowchart TD
 
     subgraph Microservices["Backend Microservices Layer"]
         AuthService["Auth, Chat & Notifications (auth-service)<br/>Port: 6001<br/>JWT Auth • OTP • Socket.io • Chat • Notifications • Addresses"]
-        ProductService["Catalog & Products (product-service)<br/>Port: 6002<br/>Product CRUD • Live Search • Filters • Offers • Discounts"]
+        ProductService["Catalog & Products (product-service)<br/>Port: 6002<br/>Product CRUD • Search & Filters • Categories • Offers • Coupons"]
         OrderService["Checkout & Orders (order-service)<br/>Port: 6004<br/>Redis Sessions • Stripe • Order Splitting • Nodemailer Emails"]
-        KafkaService["Analytics Worker (kafka-service)<br/>Consumer Daemon • User & Shop Insights Aggregator"]
+        KafkaService["Analytics Worker (kafka-service)<br/>Consumer Daemon • User, Product & Shop Insights"]
     end
 
     subgraph StorageInfra["Data & Cloud Infrastructure"]
-        MongoDB[("MongoDB Atlas<br/>Prisma ORM")]
-        RedisDB[("Redis Cache & Pub/Sub<br/>Cart, Sessions & Live Alerts")]
+        MongoDB[("MongoDB Atlas<br/>Prisma 6 ORM")]
+        RedisDB[("Redis Cache & Pub/Sub<br/>Cart, Sessions, Cache & Notifications")]
         KafkaCluster["Apache Kafka<br/>Event Bus (users-event)"]
-        StripeAPI["Stripe API<br/>PaymentIntents & Webhooks"]
+        StripeAPI["Stripe API<br/>PaymentIntents, Webhooks & Connect"]
         ImageKitCDN["ImageKit CDN<br/>Avatars & Product Media"]
-        SMTPMailer["SMTP / Nodemailer<br/>OTP & Order Emails"]
+        SMTPMailer["SMTP / Nodemailer<br/>OTP, Invoices & Fulfillment Emails"]
     end
 
     UserUI -->|REST API Requests| APIGateway
@@ -66,196 +66,121 @@ flowchart TD
 ## 📁 Monorepo Directory Structure
 
 ```
-d:/MultiVendorEcommerce/
+MultiVendorEcommerce/
 ├── apps/
 │   ├── api-gateway/           # Port 8080 - Central reverse proxy, rate-limiting & CORS
-│   ├── auth-service/          # Port 6001 - Auth, OTP, Socket.io Chat, Notifications, Addresses
-│   ├── product-service/       # Port 6002 - Product CRUD, Live Search, Offers, Discount Codes
-│   ├── order-service/         # Port 6004 - Redis Checkout Sessions, COD & Stripe, Order Emails
-│   ├── kafka-service/         # Kafka consumer processing real-time user & merchant analytics
-│   ├── user-ui/               # Port 3000 - Customer marketplace, live chat, bell alerts & profile
-│   └── seller-ui/             # Port 3001 - Merchant portal, live inbox, alerts, payments & analytics
+│   ├── auth-service/          # Port 6001 - Auth, OTP, Socket.io Chat, Notifications, Shops & Addresses
+│   ├── product-service/       # Port 6002 - Product CRUD, Search, Categories, Flash Offers & Coupons
+│   ├── order-service/         # Port 6004 - Redis Checkout Sessions, COD & Stripe, Order Emails & Ledger
+│   ├── kafka-service/         # Kafka consumer aggregating real-time user, product & shop analytics
+│   ├── user-ui/               # Port 3000 - Customer storefront, live search, chat, notifications & profile
+│   └── seller-ui/             # Port 3001 - Merchant portal, products, fulfillment, inbox, payouts & analytics
 ├── packages/
-│   ├── components/            # Shared UI component primitives
-│   ├── error-handler/         # Centralized error classes (AuthError, ValidationError, NotFoundError)
-│   ├── libs/                  # Global shared Prisma database client & ImageKit helpers
-│   ├── middleware/            # Shared Express authentication & validation middlewares
-│   ├── redis/                 # Global Redis client configuration & Pub/Sub singleton
-│   ├── rich-text-editor/      # TipTap WYSIWYG rich text editor for seller descriptions
-│   └── utils/                 # Shared Nodemailer templates (email/), Notification Pub/Sub (notifications/), Kafka
-└── prisma/
-    └── schema.prisma          # Unified MongoDB schema (Users, Sellers, Shops, Products, Orders, Reviews, Chat, Notifications)
+│   ├── components/            # Shared UI primitives
+│   ├── error-handler/         # Centralized Express error classes & middleware
+│   ├── libs/                  # Shared Prisma client & ImageKit helpers
+│   ├── middleware/            # Express JWT & role authorization middlewares
+│   ├── redis/                 # Shared Redis client, cache helpers & Pub/Sub singleton
+│   ├── rich-text-editor/      # TipTap WYSIWYG editor for rich HTML descriptions
+│   └── utils/                 # Nodemailer HTML templates (email/), Notification Pub/Sub (notifications/), Kafka, Logs
+├── prisma/
+│   ├── schema.prisma          # Unified MongoDB schema (Users, Sellers, Shops, Products, Orders, Reviews, Chat, Notifications, Analytics)
+│   └── seed.cjs               # Idempotent marketplace seeder (categories, 10 shops, 81 products, flash deals, analytics)
+└── package.json               # Root Nx scripts & dependencies
 ```
 
 ---
 
 ## ⚡ Ports & Network Routing Matrix
 
-| Service | Port | Endpoint Prefix | Core Responsibility |
-| :--- | :--- | :--- | :--- |
-| **API Gateway** | `8080` | `http://localhost:8080` | Reverse proxy routing, rate-limiting, CORS, cookie forwarding |
+| Service | Port | Gateway Prefix | Core Responsibility |
+| :--- | :---: | :--- | :--- |
+| **API Gateway** | `8080` | `http://localhost:8080` | Reverse proxy routing, rate-limiting, CORS (`localhost:3000`–`3002`), cookie forwarding |
 | **Auth Service** | `6001` | `/auth`, `/shop`, `/chat`, `/notifications` | Accounts, OTP, addresses, ImageKit avatars, Socket.io server, Chat & Notifications |
-| **Product Service** | `6002` | `/product` | Product catalog, live search, categories, flash deals, discount coupons |
-| **Order Service** | `6004` | `/order` | Payment sessions, Stripe PaymentIntents, multi-vendor splitting, transactional emails |
-| **Kafka Service** | *Daemon* | *Internal* | Consumes `users-event` topic, persists visitor and shop analytics |
-| **User UI** | `3000` | `http://localhost:3000` | Customer storefront, search, cart, checkout, tracking, live chat, bell alerts & profile |
-| **Seller UI** | `3001` | `http://localhost:3001` | Merchant dashboard, products, analytics, fulfillment, live inbox, bell alerts & payments |
+| **Product Service** | `6002` | `/product` | Product catalog CRUD, live search, categories, flash offers, discount coupons |
+| **Order Service** | `6004` | `/order` | Checkout sessions, Stripe PaymentIntents, multi-vendor order splitting, seller ledger, transactional emails |
+| **Kafka Service** | *Daemon* | *Internal* | Consumes `users-event` topic, updates visitor, product & shop analytics |
+| **User UI** | `3000` | `http://localhost:3000` | Customer storefront, search, cart, checkout, order tracking, live chat, bell alerts & profile |
+| **Seller UI** | `3001` | `http://localhost:3001` | Merchant dashboard, products, order fulfillment, live inbox, bell alerts, payouts ledger & analytics |
 
 ---
 
 ## ✨ Features & Implementation Details
 
 ### 1. 🛍️ Customer Storefront (`user-ui`)
-- **Responsive Layouts**: Designed for mobile, tablet, laptop, and ultra-wide screens:
-  - **4-Column Grid on Laptops/Desktops**: Spacious ~300px balanced card widths for optimal browsing.
-  - **Single Column on Mobile**: Full-width cards with clean spacing.
-  - **Transparent Scrollbars**: Zero visible scrollbars across the entire application (`scrollbar-width: none`).
-- **Dynamic Hero Banner**: Auto-advancing slides with responsive flex-row action buttons and trust badges.
-- **Featured Shops Snap Carousel**: Mobile horizontal swipeable carousel with smooth navigation arrows.
-- **Product Card & Quick View Modal**:
-  - Interactive eye button (`👁️`) opens a comprehensive Quick View modal.
-  - **React Portal (`createPortal`)**: Directly mounted to `document.body`, preventing CSS transform/overflow clipping.
-  - Features high-resolution image zoom, thumbnail carousel, seller info with chat shortcut, size/color chips, quantity stepper, and Wishlist toggling.
-  - Escape key listener and body scroll lock.
-- **Search & Filtering**:
-  - **Param-Driven Live Search**: Debounced search updating URL query parameters (`/products?search=...&category=...`).
-  - Category, sub-category, price range, and rating filters with count indicators.
-- **Cart & Wishlist Engine**:
-  - Zustand-powered client store synchronized with backend Redis sessions.
-  - **Protected Cart Gate (`LoginRequiredModal`)**: Unauthenticated users are prompted with a sleek modal before adding items.
-  - **Cart Page UI**: Mobile-friendly item cards separating subtotal, quantity stepper, and remove action without squishing.
-  - **Promo Code Validation**: Instant promo code verification (e.g. `DISCOUNT10`, `SAVE10`).
-- **Dual Payment Checkout**:
-  - **Cash on Delivery (COD)**: 1-click instant order placement.
-  - **Stripe Online Card**: Secure Stripe PaymentIntents with test card verification.
-- **Live Order Tracking Stepper**:
-  - Interactive timeline showing `Order Placed` ➔ `Processing` ➔ `Shipped` ➔ `Delivered`.
-  - Responsive **Vertical Timeline on Mobile** (`sm:hidden`) and horizontal stepper on desktop.
-  - Cancelled order state with date badge and inventory restoration alert.
-- **Customer Profile, Inbox & Address Book**:
-  - User details update with ImageKit avatar photo change and truncated email display preventing mobile overflow.
-  - **Synced Profile Inbox Tab (`/profile?tab=inbox`)**: Displays live seller conversations via `/chat/user-conversations` + Socket.io; clicking any store opens `/inbox?shopId=...`.
-  - Full delivery address management (Add, Edit, Delete, Set Default) with responsive modal.
+- **Responsive Multi-Device UI**:
+  - 4-column desktop/laptop grids and 1-column mobile cards across product & shop listings.
+  - Dynamic **Hero Carousel**, **Flash Deals & Discounts** section with live countdowns, **Featured Verified Shops** snap carousel, and mobile navigation drawer (`MobileNavDrawer`).
+- **Product Quick View Modal & Details Page (`/product/[slug]`)**:
+  - Eye button opens a **React Portal (`createPortal`)** modal mounted on `document.body` with image gallery switcher, size/color selectors, quantity stepper, wishlist toggle, and direct store chat shortcut.
+  - Dedicated Product Details view renders HTML descriptions, flexible specification tables (supporting both structured `[{ name, value }]` specs and key/value maps), verified purchase reviews, and related recommendations.
+- **Synced Department Menus & Filtering (`/products`, `/offers`, `/shops`)**:
+  - Header **All Departments** dropdown (`header-bottom.tsx`), mobile drawer (`mobile-nav-drawer.tsx`), and filter sidebars sync dynamically with `/product/get-categories` across all 9 seeded marketplace categories (`Electronics`, `Fashion`, `Home & Kitchen`, `Beauty & Personal Care`, `Sports & Outdoors`, `Books`, `Toys & Games`, `Health & Wellness`, `Grocery & Gourmet`).
+  - Supports multi-category, price range, size (`XS`–`3XL`), named color swatches, keyword search, and sort filters (`latest`, `price-low-to-high`, `price-high-to-low`, `top-sales`).
+- **Cart, Wishlist & Dual Checkout**:
+  - Zustand store synchronized with backend Redis sessions and protected by a `LoginRequiredModal` auth gate.
+  - Supports promo code discounts (e.g. `VOLT15`, `GLOW20`, `SUMMER20`), address book selection/creation, **Cash on Delivery (COD)**, and **Stripe Online Card** payments.
+- **Customer Profile (`/profile`)**:
+  - Clean 5-tab workspace (`profile`, `orders`, `inbox`, `address`, `password`) with ImageKit avatar upload, interactive responsive **Order Tracking Stepper** (`Pending` ➔ `Processing` ➔ `Shipped` ➔ `Delivered` / `Cancelled`), downloadable receipt modal, synced **Inbox** conversations list, and shipping address CRUD.
 
 ---
 
-### 🌟 Verified Buyer Reviews & Rating Engine
-HashCart implements a production-grade, anti-fake review system with zero tolerance for unverified feedback:
-- **Strict Anti-Fake Verification Guard**:
-  - The backend queries MongoDB for the authenticated user's order history to verify whether an order containing the target `productId` or `shopId` exists with status **`Delivered`** or **`Completed`**.
-  - Any review submission attempt without a delivered order is rejected with HTTP `403 Forbidden`.
-  - Customers cannot review products they have cancelled, refunded, or only placed in `Pending`/`Processing` states.
-- **Dual UI Entrypoints for Shoppers**:
-  1. **My Orders Dashboard (`/profile?tab=orders`)**:
-     - Whenever an order transitions to `Delivered`, each line item reveals an individual **`★ Review`** button, accompanied by a primary **`★ Rate & Review Product`** button at the footer of the order card.
-     - Clicking the button opens the modal pre-configured with that order's vendor and product metadata.
-  2. **Single Product Details Page (`/product/[slug]`)**:
-     - Automatically invokes `GET /auth/check-review-eligibility` on page load.
-     - **Eligible Verified Buyer**: Prominently renders an active **`Write a Verified Review`** button (or **`Update Your Review`** if already submitted).
-     - **Unauthenticated Visitor**: Displays a clean **`Sign In to Review`** button redirecting with return URL.
-     - **Logged-In Non-Buyer / Non-Delivered**: Displays a locked trust badge: **`🔒 Requires a completed delivered order`**.
-- **Interactive Review Modal (`WriteReviewModal`)**:
-  - Dynamic 1-to-5 star rating selector with live hover feedback and descriptive labels (`1 Star — Poor quality` up to `5 Stars — Excellent! Outstanding product & store`).
-  - Comment validation requiring descriptive feedback (minimum 3 characters).
-  - **Review Upsert Mechanism**: Users can update their past review; edits seamlessly update existing records rather than duplicating.
-- **Automated Rating Aggregation**:
-  - Upon submission, the backend triggers an automatic aggregation over all `shopReviews` records for that vendor.
-  - Recalculates the shop's weighted average rating and updates the `shops.ratings` and `products.ratings` fields in MongoDB in real time.
-- **Client-Side Review Analytics & Filtering**:
-  - Displays customer reviews with verified user badges (`✔ Verified Purchase`).
-  - Interactive star rating filter chips (`All`, `5★`, `4★`, `3★`, `2★`, `1★`) with live count breakdown.
+### 2. 🌟 Verified Buyer Reviews & Rating Engine
+HashCart enforces strict anti-fake review protection:
+- **Delivered-Order Eligibility Check**: Customers can only review a product or shop if they hold an authenticated order for it with status **`Delivered`** or **`Completed`** (otherwise rejected with HTTP `403 Forbidden`).
+- **Dual Entry Points**: Eligible customers can launch `WriteReviewModal` from `/profile?tab=orders` or directly on `/product/[slug]`.
+- **Upsert & Automatic Score Recalculation**: Updating a past review edits the existing `shopReviews` document and automatically recalculates `shops.ratings` and `products.ratings` in MongoDB.
 
 | Review Endpoint | Method | Auth Required | Purpose |
 | :--- | :---: | :---: | :--- |
-| `/auth/check-review-eligibility` | `GET` | Yes (JWT) | Queries delivered orders; returns eligibility flag, matched order ID & existing review data |
-| `/auth/add-review` | `POST` | Yes (JWT) | Validates delivered order proof, upserts review into `shopReviews`, and recalculates average rating |
+| `/auth/check-review-eligibility` | `GET` | Yes (User JWT) | Checks delivered orders; returns eligibility status, order reference & existing review |
+| `/auth/add-review` | `POST` | Yes (User JWT) | Verifies purchase delivery, upserts `shopReviews`, and updates shop/product average ratings |
 
 ---
 
-### 💬 Real-Time Customer-Seller Chat Engine
-HashCart includes an end-to-end, bi-directional live messaging system connecting shoppers and store merchants:
-- **Prisma Data Layer (`conversations` & `messages`)**:
-  - `conversations` binds a customer (`userId`) and merchant (`shopId`) with `@@unique([userId, shopId])`, ensuring a single persistent thread per store.
-  - Tracks `lastMessage`, `lastMessageAt`, and dual unread counters (`unreadByUser` and `unreadBySeller`).
-  - `messages` records sender type (`user` | `seller`), message text, read state (`seen`), and timestamps.
-- **Socket.io Real-Time Pipeline**:
-  - Hosted directly on `auth-service` (Port 6001) and proxied through `api-gateway` (Port 8080).
-  - Room architecture: `user_{userId}` (customer alerts), `shop_{shopId}` (merchant alerts), and `conv_{conversationId}` (live message feed).
-  - Live typing indicator signals (`user_typing` & `user_stop_typing`) with pulsing UI animations.
-  - Instant `seen` receipt indicators (`Check` ➔ `CheckCheck`).
-- **Buyer Inbox (`user-ui` at `/inbox` & `/profile?tab=inbox`)**:
-  - Split-screen desktop / full-screen mobile view with conversation search.
-  - **Draft-First Conversations**: Clicking **"Chat with Seller"** (`/inbox?shopId=...`) opens a temporary draft thread immediately so you can start typing right away; empty drafts aren't saved to MongoDB unless you actually send a message.
-  - Real-time conversation unread badges, quick starter prompts, and synced threads inside the Profile Inbox tab.
-- **Merchant Inbox (`seller-ui` at `/dashboard/inbox`)**:
-  - Integrated into the dark dashboard suite.
-  - Live customer inquiry list with search by buyer name/email.
-  - Real-time message stream with fast reply bar and typing indicators.
+### 3. 💬 Real-Time Customer-Seller Chat & Live Badges
+End-to-end Socket.io messaging connecting buyers and store owners:
+- **Prisma Models (`conversations` & `messages`)**: Enforces one persistent thread per customer-store pair (`@@unique([userId, shopId])`) with dual unread counters (`unreadByUser`, `unreadBySeller`) and read receipts (`seen`).
+- **Socket.io Real-Time Pipeline (`auth-service`)**: Rooms `user_{userId}`, `shop_{shopId}`, and `conv_{conversationId}` deliver live messages, typing indicators (`user_typing` / `user_stop_typing`), read receipts (`Check` ➔ `CheckCheck`), and real-time `chat_unread_count_updated` badge broadcasts via `broadcastUnreadCountChanged`.
+- **Live Unread Chat Badges**:
+  - `user-ui`: [useUnreadChatCount.ts](apps/user-ui/src/hooks/useUnreadChatCount.ts) powers live unread badges in [Header.tsx](apps/user-ui/src/shared/widgets/Header.tsx), sticky [header-bottom.tsx](apps/user-ui/src/shared/widgets/header/header-bottom.tsx), and [mobile-nav-drawer.tsx](apps/user-ui/src/shared/widgets/header/mobile-nav-drawer.tsx), with React Query invalidation upon mark-seen.
+  - `seller-ui`: [useSellerUnreadChatCount.ts](apps/seller-ui/src/app/hooks/useSellerUnreadChatCount.ts) drives badge pills on the sidebar `Inbox` item ([SidebarBarWrapper.tsx](apps/seller-ui/src/app/shared/components/sidebar/SidebarBarWrapper.tsx)) and top utility shortcut ([seller-inbox-shortcut.tsx](apps/seller-ui/src/app/shared/components/notifications/seller-inbox-shortcut.tsx)).
+- **Draft-First UX**: Clicking **Chat with Seller** (`/inbox?shopId=...`) opens a ready-to-send draft thread without creating empty database records until the first message is sent.
 
-| Chat Endpoint | Method | Auth Required | Purpose |
+| Chat Endpoint (User / Seller) | Method | Auth Required | Purpose |
 | :--- | :---: | :---: | :--- |
-| `/chat/get-or-create` | `POST` | Yes (JWT) | Finds or creates a unique conversation between a user and a shop |
-| `/chat/user-conversations` | `GET` | Yes (User) | Fetches all active store conversations for the logged-in customer |
-| `/chat/seller-conversations` | `GET` | Yes (Seller) | Fetches all customer inquiries for the merchant's store |
-| `/chat/messages/:conversationId` | `GET` | Yes (JWT) | Retrieves chronological message history for a conversation |
-| `/chat/send-message` | `POST` | Yes (JWT) | Persists new message, updates unread counters, and triggers Socket broadcast |
-| `/chat/mark-seen/:conversationId` | `PUT` | Yes (JWT) | Resets unread count and marks opposing messages as seen |
-| `/chat/unread-count` | `GET` | Yes (JWT) | Returns total unread messages count for notification badges |
+| `/chat/get-or-create` | `POST` | Yes (JWT) | Finds or creates a unique user-shop conversation |
+| `/chat/user-conversations` / `/chat/seller-conversations` | `GET` | Yes (User / Seller) | Fetches active conversations for customer or merchant shop |
+| `/chat/messages/:conversationId` (`/seller/messages/:id`) | `GET` | Yes (User / Seller) | Retrieves chronological message history |
+| `/chat/send-message` (`/seller/send-message`) | `POST` | Yes (User / Seller) | Persists message, increments unread counter & emits Socket events |
+| `/chat/mark-seen/:conversationId` (`/seller/mark-seen/:id`) | `PUT` | Yes (User / Seller) | Resets unread count, marks messages seen & broadcasts updated badge count |
+| `/chat/unread-count` (`/seller/unread-count`) | `GET` | Yes (User / Seller) | Returns total unread chat count for header/sidebar badges |
 
 ---
 
-### 🔔 In-App Real-Time Notification Center
-HashCart provides a cross-service, database-persisted notification center with live **Redis Pub/Sub ➔ Socket.io** push delivery:
-- **Prisma `notifications` Model:** Tracks `recipientType` (`user` | `seller`), `recipientId`, `title`, `message`, `type` (`order` | `review` | `message` | `follow`), `redirectLink`, and `isRead`.
-- **Cross-Service Redis Pub/Sub Bridge (`packages/utils/notifications`):** Microservices like `order-service` persist notifications in MongoDB and publish events over `hashcart:notifications`, which `auth-service` (`socket.ts`) relays instantly to connected `user_{id}` and `shop_{id}` rooms (`new_notification`).
-- **Event Triggers:** Order placement (buyer + split merchants), order fulfillment updates (`Processing`, `Shipped`, `Delivered`, `Cancelled`), verified buyer reviews, store follows, and first unread chat messages.
-- **Buyer & Merchant Header Bells:** Responsive Bell dropdowns in [`user-ui`](file:///d:/MultiVendorEcommerce/apps/user-ui/src/shared/components/notifications/notification-bell.tsx) and [`seller-ui`](file:///d:/MultiVendorEcommerce/apps/seller-ui/src/app/shared/components/notifications/seller-notification-bell.tsx) with `All` / `Unread` filters, single/bulk mark-as-read, delete actions, and deep-link navigation.
+### 4. 🔔 In-App Notification Center & Transactional Emails
+- **In-App Real-Time Notifications**:
+  - `notifications` collection (`recipientType`, `recipientId`, `title`, `message`, `type`, `redirectLink`, `isRead`, `metadata`).
+  - Microservices publish notification payloads over Redis channel `hashcart:notifications` (`packages/utils/notifications`), which `auth-service` (`socket.ts`) relays live to connected clients (`new_notification`).
+  - Live dropdown bells in [`user-ui`](apps/user-ui/src/shared/components/notifications/notification-bell.tsx) and [`seller-ui`](apps/seller-ui/src/app/shared/components/notifications/seller-notification-bell.tsx) support `All` / `Unread` filtering, mark-read, mark-all-read, delete, and deep links.
+  - Triggered on order placement, order fulfillment updates (`Processing`, `Shipped`, `Delivered`, `Cancelled`), verified reviews, shop follows, and first unread chat messages.
+- **Transactional HTML Emails (`packages/utils/email`)**:
+  - Branded Nodemailer HTML emails for OTP signup/password reset, buyer order confirmation invoices, split merchant order alerts, fulfillment stage updates, and cancellation confirmations.
 
-| Notification Endpoint | Method | Auth Required | Purpose |
+| Notification Endpoint (User / Seller) | Method | Auth Required | Purpose |
 | :--- | :---: | :---: | :--- |
-| `/notifications` / `/notifications/seller` | `GET` | Yes (User / Seller) | Fetches latest notifications and unread count |
+| `/notifications` (`/notifications/seller`) | `GET` | Yes (User / Seller) | Fetches latest notifications & unread count |
 | `/notifications/mark-read/:id` (`/seller/mark-read/:id`) | `PUT` | Yes (User / Seller) | Marks a single notification as read |
-| `/notifications/mark-all-read` (`/seller/mark-all-read`) | `PUT` | Yes (User / Seller) | Marks all notifications for the caller as read |
-| `/notifications/:id` (`/seller/:id`) | `DELETE` | Yes (User / Seller) | Deletes a notification record |
+| `/notifications/mark-all-read` (`/seller/mark-all-read`) | `PUT` | Yes (User / Seller) | Marks all notifications as read |
+| `/notifications/:id` (`/seller/:id`) | `DELETE` | Yes (User / Seller) | Deletes a notification |
 
 ---
 
-### 2. 🏪 Merchant Portal (`seller-ui`)
-- **Seller Authentication & Shop Setup**: Merchant onboarding, shop name, bio, address, social links, and cover banner.
-- **Product Management (CRUD)**:
-  - Multi-image uploads via ImageKit.
-  - TipTap rich text WYSIWYG editor for product descriptions.
-  - Size and color variants, tags, warranty details, and inventory stock tracking.
-- **Discount & Coupon Engine**: Create flat and percentage-based promo discount codes with usage limits.
-- **Flash Deals & Events**: Schedule time-bounded promotional campaigns with start and end dates.
-- **Live Analytics Dashboard**:
-  - Real-time shop visits, product views, and cart additions via Kafka event stream.
-  - Visual charts showing visitor locations and device breakdowns.
-
----
-
-### 3. ⚙️ Microservices Backend
-- **API Gateway (`api-gateway`)**:
-  - Reverse proxy routing incoming client requests to respective services.
-  - `express-rate-limit` prevents brute-force and DDoS attacks.
-  - CORS with credential forwarding across localhost ports.
-- **Auth Service (`auth-service`)**:
-  - Dual User & Seller schema models with bcrypt password hashing.
-  - Nodemailer email verification with OTP activation.
-  - Secure HTTP-only refresh tokens and short-lived JWT access tokens.
-  - ImageKit API integration for avatar uploads.
-- **Product Service (`product-service`)**:
-  - MongoDB database operations with high-speed Redis caching.
-  - Live query filtering, text regex matching, category aggregations.
-- **Order Service (`order-service`)**:
-  - **Multi-Vendor Order Splitting**: Single customer checkout decomposed by `shopId` into independent vendor sub-orders.
-  - **Atomic Prisma Transactions (`prisma.$transaction`)**: All-or-nothing execution ensuring inventory deduction, sales tallying, and order creation succeed together.
-  - **Order Cancellation & Stock Rollback**: Auto-replenishment of stock when an order is cancelled.
-  - **Transactional Email Alerts**: Non-blocking Nodemailer HTML invoices on checkout, seller order alerts, live status update emails (`Processing` / `Shipped` / `Delivered`), and cancellation confirmations (`packages/utils/email`).
-  - **Stripe Webhook Handler**: Secure signature validation for `payment_intent.succeeded`.
-- **Kafka Service (`kafka-service`)**:
-  - Background event stream consumer processing `users-event` topics.
-  - Aggregates page views, country geolocation, and device metadata.
+### 5. 🏪 Merchant Portal (`seller-ui`) & Backend Microservices
+- **Shop & Catalog Management**: Onboarding, shop branding/cover upload (`/dashboard/settings`), multi-image Product CRUD (`create-product`, `edit-product/[id]`, soft-delete & 24h trash restore), TipTap rich text editor, sizes/colors, specifications, custom properties, and discount coupons (`/dashboard/discount-codes`).
+- **Order Splitting & Fulfillment**: Multi-vendor checkout splits customer carts by `shopId` inside atomic `prisma.$transaction` blocks with automatic inventory decrement and cancellation stock rollback.
+- **Payments & Commission Ledger (`/dashboard/payments`)**: Tracks gross sales, 10% platform commission split, escrow vs. available payout balance (`Delivered` / `Completed` orders), and Stripe Connect onboarding status.
+- **Real-Time Analytics (`/dashboard`)**: Recharts revenue trend charts, device usage donut breakdown, and world visitor distribution map powered by `kafka-service` (`userAnalytics`, `productAnalytics`, `shopAnalytics`).
 
 ---
 
@@ -263,52 +188,74 @@ HashCart provides a cross-service, database-persisted notification center with l
 
 | Milestone / Component | Status | Details |
 | :--- | :---: | :--- |
-| **API Gateway & Proxy Routing** | ✅ Complete | Reverse proxy on Port 8080, rate limiter, CORS, cookie forwarding |
+| **API Gateway & Proxy Routing** | ✅ Complete | Reverse proxy on Port `8080`, rate limiter, CORS, cookie forwarding |
 | **Customer & Seller Authentication** | ✅ Complete | Email OTP verification, JWT access/refresh tokens, password recovery |
-| **Profile & Avatar Management** | ✅ Complete | ImageKit CDN avatar upload, address book CRUD with default flags |
-| **Catalog, Products & Offers** | ✅ Complete | Product CRUD, categories, flash deals with live countdown timers |
-| **Param-Driven Live Search** | ✅ Complete | Debounced search with URL synchronization and category filters |
-| **Product Quick View Modal** | ✅ Complete | React Portal (`createPortal`) on `document.body`, full mobile/desktop view |
-| **Cart & Wishlist with Redis Sync** | ✅ Complete | Zustand store, Redis sync, auth login modal gate on Add to Cart |
-| **Dual Checkout (COD & Stripe)** | ✅ Complete | Cash on Delivery + Stripe PaymentIntent card checkout |
-| **Multi-Vendor Order Splitting** | ✅ Complete | Single checkout split into vendor sub-orders with atomic transactions |
-| **Order Tracking Stepper** | ✅ Complete | Live progress: Pending ➔ Processing ➔ Shipped ➔ Delivered |
-| **Customer Reviews & Ratings Engine** | ✅ Complete | Verified Buyer check (Delivered/Completed order), 5★ modal, shop & product rating auto-update |
-| **Responsive Design & Mobile UI** | ✅ Complete | 4-col laptop grid, mobile drawer, snap carousel, transparent scrollbars |
-| **Event Analytics via Kafka** | ✅ Complete | Visitor tracking, shop analytics, and device logging |
-| **Real-Time Customer-Seller Chat** | ✅ Complete | Socket.io pipeline, draft-first Buyer Inbox (`/inbox`), live header & sidebar unread badges, synced Profile Inbox tab, Merchant Inbox (`/dashboard/inbox`), typing indicators |
-| **Transactional Email Notifications** | ✅ Complete | Nodemailer HTML order confirmation invoices, merchant order alerts, status updates & cancellation emails |
-| **In-App Notification Center** | ✅ Complete | Prisma `notifications` model, Redis Pub/Sub ➔ Socket.io push alerts, live Bell dropdowns in `user-ui` & `seller-ui` |
-| **Seller Payouts & Automated Transfers** | 🚧 Partial | Payments ledger (`90/10` split, escrow vs. available balance) & Stripe Express onboarding link live; automated payout withdrawals remain planned |
-| **Super Admin Platform Dashboard** | ⏳ Planned | Platform governance, seller verification, and commission reports |
+| **Profile & Address Management** | ✅ Complete | ImageKit avatars, synced Profile Inbox tab, shipping address CRUD |
+| **Catalog, Products & Flash Offers** | ✅ Complete | Product CRUD, 9 synced categories, multi-image galleries, flash deal countdowns |
+| **Param-Driven Search & Filters** | ✅ Complete | Category, sub-category, price range, size, color, sort & keyword search |
+| **Product Quick View Modal** | ✅ Complete | React Portal (`createPortal`) on `document.body`, responsive desktop/mobile |
+| **Cart & Wishlist with Redis Sync** | ✅ Complete | Zustand store, Redis sync, auth modal gate, coupon codes |
+| **Dual Checkout (COD & Stripe)** | ✅ Complete | Cash on Delivery + Stripe PaymentIntent card checkout & webhooks |
+| **Multi-Vendor Order Splitting** | ✅ Complete | Vendor sub-order splitting with atomic Prisma transactions & stock rollback |
+| **Order Tracking & Verified Reviews** | ✅ Complete | Live tracking stepper + Delivered-order guarded 5★ review modal |
+| **Real-Time Chat & Header Badges** | ✅ Complete | Socket.io buyer/seller inboxes, draft-first threads, live header/sidebar/drawer unread badges |
+| **Transactional Email Notifications** | ✅ Complete | Nodemailer HTML invoices, merchant order alerts, status updates & cancellations |
+| **In-App Notification Center** | ✅ Complete | Prisma `notifications`, Redis Pub/Sub ➔ Socket.io push alerts, Buyer & Seller bells |
+| **Marketplace Data Seeder** | ✅ Complete | `prisma/seed.cjs` (`npm run seed`) populates 9 categories, 10 shops, 81 products & analytics |
+| **Event Analytics via Kafka** | ✅ Complete | Visitor geo/device tracking, product views, cart/wishlist & shop analytics |
+| **Seller Payouts & Automated Transfers** | 🚧 Partial | Payments ledger (`90/10` split, escrow vs. available balance) & Stripe Connect link live; automated payouts remain planned |
+| **Super Admin Governance Portal** | ⏳ Planned | Deferred for a future phase: `admin-ui` (`localhost:3002`), seller approvals, dynamic commission rates & platform governance |
+
+---
+
+## 🌱 Marketplace Database Seeding & Demo Seller Credentials
+
+HashCart includes an idempotent database seeder at [prisma/seed.cjs](prisma/seed.cjs) powered by live **DummyJSON** product data and verified **Unsplash** photography. Running the seed populates `site_config` (9 categories & subcategories), **10 stores**, **81 active products** (across all 9 categories), **16 active Flash Deals**, promo discount codes, `shopAnalytics`, `productAnalytics`, and clears stale Redis `cache:*` entries.
+
+```bash
+npm run seed
+```
+
+### Demo Merchant Credentials (`http://localhost:3001/login`)
+
+All 6 seeded showcase stores share password `Seller@123`:
+
+| Store Name | Store Category | Email | Password | Promo Code | Seeded Products |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **VoltEdge Electronics** | Electronics & Gadgets | `voltedge@hashcart.dev` | `Seller@123` | `VOLT15` (15%) | 12 |
+| **Aura Beauty Studio** | Beauty & Personal Care | `aurabeauty@hashcart.dev` | `Seller@123` | `GLOW20` (20%) | 12 |
+| **UrbanNest Living** | Furniture & Home Decor | `urbannest@hashcart.dev` | `Seller@123` | `HOME10` (10%) | 11 |
+| **PeakPulse Athletics** | Sports & Fitness | `peakpulse@hashcart.dev` | `Seller@123` | `FIT15` (15%) | 6 |
+| **FreshHarvest Gourmet** | Grocery & Supermarkets | `freshharvest@hashcart.dev` | `Seller@123` | `FRESH10` (10%) | 6 |
+| **PageCraft & Play** | Books & Toys Stationery | `pagecraft@hashcart.dev` | `Seller@123` | `READ20` (20%) | 6 |
+
+*(Existing stores such as **Hash Fashion**, **Becodemy**, **Anytime**, and **Hashims shop** are also enriched with avatars, banners, analytics, and category-matched products without altering their existing passwords.)*
 
 ---
 
 ## 🚀 Getting Started & Developer Setup
 
 ### Prerequisites
-- **Node.js**: v20+ or v22+
-- **MongoDB Atlas**: Connection URI with replica set (required for Prisma transactions)
-- **Redis Server**: Local running instance (`redis://127.0.0.1:6379`) or Redis Cloud
-- **Apache Kafka**: Running Kafka broker for analytics events
-- **Stripe Account**: Secret key (`sk_test_...`) and Webhook secret (`whsec_...`)
-- **ImageKit Account**: Public key, private key, and URL endpoint for media uploads
+- **Node.js**: v20+ / v22+
+- **MongoDB Atlas**: Replica-set URI (required for `prisma.$transaction`)
+- **Redis**: Running instance (`127.0.0.1:6379` or cloud Redis)
+- **Apache Kafka**: Broker credentials for analytics events
+- **Stripe Account**: Secret key (`sk_test_...`) & optional webhook secret (`whsec_...`)
+- **ImageKit Account**: Public key, private key & URL endpoint
 
 ### 1. Installation
-Clone the repository and install all dependencies:
 ```bash
 git clone https://github.com/hashimgujjar447/HashCart.git
-cd MultiVendorEcommerce
+cd HashCart
 npm install
 ```
 
 ### 2. Environment Configuration
 
-Configure your root `.env` (shared across backend microservices) and frontend `.env` files:
-
-#### **Root `.env`** (Database, Redis, JWT, SMTP, Stripe, ImageKit, Kafka):
+#### **Root `.env`** (shared by microservices & `prisma/seed.cjs`):
 ```env
 DATABASE_URL="mongodb+srv://<user>:<password>@cluster0.mongodb.net/multivendor"
+
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
 REDIS_USERNAME=
@@ -324,7 +271,10 @@ SMTP_USER="your_email@gmail.com"
 SMTP_PASS="your_16_char_gmail_app_password"
 
 STRIPE_SECRET_KEY="sk_test_..."
-STRIPE_WEBHOOK_SECRET="whsec_..."
+# Optional for webhooks & custom redirects:
+# STRIPE_WEBHOOK_SECRET="whsec_..."
+# FRONTEND_URL=http://localhost:3000
+# SELLER_FRONTEND_URL=http://localhost:3001
 
 IMAGEKIT_PUBLIC_KEY="public_..."
 IMAGEKIT_PRIVATE_KEY="private_..."
@@ -332,40 +282,26 @@ IMAGEKIT_URL_ENDPOINT="https://ik.imagekit.io/..."
 
 KAFKA_API_KEY="your_kafka_key"
 KAFKA_API_SECRET="your_kafka_secret"
-
-FRONTEND_URL=http://localhost:3000
-SELLER_FRONTEND_URL=http://localhost:3001
 ```
 
-#### **`apps/user-ui/.env`**:
+#### **`apps/user-ui/.env` & `apps/seller-ui/.env`**:
 ```env
 NEXT_PUBLIC_SERVER_URL=http://localhost:8080
 NEXT_PUBLIC_SOCKET_URL=http://localhost:6001
 ```
 
-#### **`apps/seller-ui/.env`**:
-```env
-NEXT_PUBLIC_SERVER_URL=http://localhost:8080
-NEXT_PUBLIC_SOCKET_URL=http://localhost:6001
-```
-
----
-
-### 3. Generate Prisma Database Client
+### 3. Generate Prisma Client & Seed Data
 ```bash
 npx prisma generate
+npm run seed
 ```
 
----
-
-### 4. Running the Development Servers
-
-Start all microservices and frontends simultaneously with Nx:
+### 4. Start Services & Frontends
 ```bash
-# Start all microservices and frontend applications
+# Run all microservices and frontends via Nx:
 npm run dev
 
-# Or launch individual applications independently:
+# Or run individual apps independently:
 npx nx serve api-gateway
 npx nx serve auth-service
 npx nx serve product-service
@@ -379,33 +315,27 @@ npx nx serve seller-ui
 
 ## 🧪 Testing the Core Flows
 
-1. **Customer Marketplace Experience**:
-   - Navigate to `http://localhost:3000`.
-   - Hover over any product card and click the **Eye icon (`👁️`)** to open the **Quick View modal** (rendered via React Portal).
-   - Test live search in the header input to verify query synchronization in the URL (`/products?search=watch`).
-2. **Checkout Flow**:
-   - Add items to the cart and navigate to `/cart`.
-   - Apply coupon code `DISCOUNT10` to receive a 10% instant discount.
-   - Select or add a shipping address.
-   - Choose **Cash on Delivery (COD)** or **Pay Online (Stripe)** to complete your order.
-3. **Live Order Tracking**:
-   - Navigate to `http://localhost:3000/profile?tab=orders`.
-   - Observe the live order tracking stepper (`Order Placed` ➔ `Processing` ➔ `Shipped` ➔ `Delivered`).
-4. **Merchant Order Fulfillment**:
-   - Log into the Seller Portal at `http://localhost:3001`.
-   - Review incoming orders under `/dashboard/orders` and manage fulfillment stages.
+1. **Browse Storefront, Departments & Flash Deals**:
+   - Visit `http://localhost:3000`. Explore **Flash Deals & Discounts**, **Featured Marketplace Shops**, and filter across all 9 categories via **All Departments** or `/products`.
+   - Click the **Eye icon** on any product card to test the Quick View portal modal, or visit `/product/[slug]` for full specifications, size/color selection, and customer reviews.
+2. **Checkout, Promo Codes & Emails**:
+   - Sign in as a buyer, add products from one or multiple shops to your cart (`/cart`), test a merchant coupon such as `VOLT15` or `GLOW20` (for eligible items), and place an order using **Cash on Delivery (COD)** or **Stripe**.
+   - Check your inbox for transactional order emails, inspect the Notification Bell for real-time alerts, and track stages on `/profile?tab=orders`.
+3. **Real-Time Buyer-Seller Chat & Live Unread Badges**:
+   - Click **Chat with Seller** on any product or shop to open `/inbox?shopId=...`, then send a message.
+   - Sign in at `http://localhost:3001/login` using one of the demo merchant accounts (e.g. `voltedge@hashcart.dev` / `Seller@123`) and watch the sidebar **Inbox** badge, top utility Mail badge, Notification Bell, and `/dashboard/inbox` update in real time.
 
 ---
 
 ## 🔮 Future Roadmap
 
 ```
-├── 1. Automated Seller Payout Transfers ➔ Stripe Connect withdrawal requests & payout ledger
-└── 2. Super Admin Governance Portal     ➔ Global analytics, seller approvals, and platform commission rates
+├── 1. Super Admin Governance Portal     ➔ Dedicated admin-ui (port 3002), seller onboarding approvals, dynamic commission rates & dispute resolution (planned for future phase)
+└── 2. Automated Seller Payout Transfers ➔ Stripe Connect automated withdrawals & transfer scheduling
 ```
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License — see the LICENSE file for details.
+This project is licensed under the **MIT License** (see `package.json`).

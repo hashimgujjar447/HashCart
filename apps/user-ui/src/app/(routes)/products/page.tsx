@@ -40,6 +40,7 @@ const DEFAULT_CATEGORIES = [
   'Books',
   'Toys & Games',
   'Health & Wellness',
+  'Grocery & Gourmet',
 ];
 
 const ProductsContent = () => {

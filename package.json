@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "npx nx run-many --target=serve --all",
+    "seed": "node prisma/seed.cjs",
     "postinstall": "prisma skills sync || exit 0",
     "auth-docs": "node apps/auth-service/src/swagger.js",
     "product-docs": "node apps/product-service/src/swagger.js",
