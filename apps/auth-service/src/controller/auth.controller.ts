@@ -1135,19 +1135,39 @@ export const uploadUserAvatar = async (
     }
 
     const { file } = req.body;
-    if (!file) {
+    if (typeof file !== 'string' || !file.trim()) {
       return next(new ValidationError('Image file is required'));
     }
+
+    const mimeMatch = file.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,/i);
+    const rawExt = mimeMatch?.[1]?.toLowerCase() || 'jpg';
+    const fileExt =
+      rawExt === 'jpeg' ? 'jpg' : rawExt === 'svg+xml' ? 'svg' : rawExt;
 
     const existingAvatar = await prisma.images.findUnique({
       where: { userId },
     });
 
-    const uploadRes = await imageKit.upload({
-      file,
-      fileName: `avatar-${userId}-${Date.now()}.jpg`,
-      folder: '/avatars',
-    });
+    let uploadRes;
+    try {
+      uploadRes = await imageKit.upload({
+        file,
+        fileName: `avatar-${userId}-${Date.now()}.${fileExt}`,
+        folder: '/avatars',
+      });
+    } catch (uploadError: any) {
+      return next(
+        new ValidationError(
+          uploadError?.message || 'Failed to upload image to storage provider',
+        ),
+      );
+    }
+
+    if (!uploadRes?.fileId || !uploadRes?.url) {
+      return next(
+        new ValidationError('Image upload did not return a valid file URL'),
+      );
+    }
 
     if (existingAvatar) {
       if (existingAvatar.file_id) {

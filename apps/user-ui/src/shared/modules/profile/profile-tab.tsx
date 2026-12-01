@@ -59,6 +59,10 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
           refetchUser();
           setSuccessMsg('Avatar updated successfully!');
           setTimeout(() => setSuccessMsg(null), 3000);
+        } else {
+          setErrorMsg(
+            res.data?.message || 'Failed to upload avatar. Please try again.',
+          );
         }
       } catch (err: any) {
         console.error('Failed to upload avatar', err);
@@ -70,6 +74,13 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ user, refetchUser }) => {
         if (fileInputRef.current) {
           fileInputRef.current.value = '';
         }
+      }
+    };
+    reader.onerror = () => {
+      setAvatarLoading(false);
+      setErrorMsg('Failed to read the selected image file. Please try another.');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
       }
     };
     reader.readAsDataURL(file);

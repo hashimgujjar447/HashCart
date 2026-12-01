@@ -33,6 +33,25 @@ export const errorMiddleware = (
     });
   }
 
+  const errWithStatus = err as Error & { status?: number; type?: string };
+  if (
+    errWithStatus.type === 'entity.too.large' ||
+    err.name === 'PayloadTooLargeError' ||
+    errWithStatus.status === 413
+  ) {
+    return res.status(413).json({
+      status: 'error',
+      message: 'Uploaded payload is too large. Please choose a smaller image.',
+    });
+  }
+
+  if (errWithStatus.type === 'entity.parse.failed') {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Invalid JSON request payload.',
+    });
+  }
+
   console.error('Unhandled error:', err);
 
   return res.status(500).json({

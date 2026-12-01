@@ -8,6 +8,7 @@ import { useSeller } from '@/app/hooks/useSeller';
 import { useForm, Controller } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 import axios, { AxiosError } from 'axios';
+import { getServerUrl } from '@/app/utils/network';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import { countries } from '../../utils/countries';
@@ -130,7 +131,7 @@ const RegisterPage = () => {
   const signupMutation = useMutation({
     mutationFn: async (data: FormData) => {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/register-seller`,
+        `${getServerUrl()}/auth/register-seller`,
         data,
       );
       return response.data;
@@ -154,7 +155,7 @@ const RegisterPage = () => {
   const verifyOtpMutation = useMutation({
     mutationFn: async (data: VerifyUserData) => {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/verify-seller`,
+        `${getServerUrl()}/auth/verify-seller`,
         data,
       );
       return response.data;
@@ -177,7 +178,7 @@ const RegisterPage = () => {
   const createShopMutation = useMutation({
     mutationFn: async (data: ShopData) => {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/create-shop`,
+        `${getServerUrl()}/auth/create-shop`,
         data,
       );
       return response.data;
@@ -253,7 +254,7 @@ const RegisterPage = () => {
   const connectStripe = async () => {
     try {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/create-stripe-connect-account-link`,
+        `${getServerUrl()}/auth/create-stripe-connect-account-link`,
         { sellerId: sellerId },
       );
       if (response.data?.accountLink?.url) {

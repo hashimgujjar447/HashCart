@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express, { urlencoded } from 'express';
 import cors from 'cors';
 import { errorMiddleware } from '../../../packages/error-handler/error-middleware';
+import { corsOriginValidator } from '../../../packages/utils/cors';
 import cookieParser from 'cookie-parser';
 import { connectRedis } from '../../../packages/redis/redis';
 import productRoute from './routes/product.route';
@@ -12,11 +13,7 @@ const app = express();
 
 app.use(
   cors({
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:3001',
-      'http://localhost:3002',
-    ],
+    origin: corsOriginValidator,
     allowedHeaders: ['Authorization', 'Content-Type'],
     credentials: true,
   }),

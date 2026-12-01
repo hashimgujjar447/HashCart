@@ -62,16 +62,26 @@ export const createNotification = async (
       },
     });
 
-    if (redisClient.isOpen) {
-      await redisClient.publish(
-        NOTIFICATION_CHANNEL,
-        JSON.stringify({
-          recipientType: input.recipientType,
-          recipientId: input.recipientId,
-          notification,
-        }),
-      );
-    } else if (localEmitter) {
+    if (redisClient.isReady) {
+      try {
+        await redisClient.publish(
+          NOTIFICATION_CHANNEL,
+          JSON.stringify({
+            recipientType: input.recipientType,
+            recipientId: input.recipientId,
+            notification,
+          }),
+        );
+        return notification;
+      } catch (pubError) {
+        console.warn(
+          '[Notification] Redis publish failed, falling back to local emitter:',
+          pubError instanceof Error ? pubError.message : pubError,
+        );
+      }
+    }
+
+    if (localEmitter) {
       localEmitter(input.recipientType, input.recipientId, notification);
     }
 

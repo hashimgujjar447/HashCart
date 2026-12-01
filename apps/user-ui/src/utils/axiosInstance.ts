@@ -1,8 +1,14 @@
 import axios from 'axios';
 import { useStore } from '@/store';
+import { getServerUrl } from '@/utils/network';
+
+const serverBaseUrl =
+  typeof window === 'undefined'
+    ? process.env.INTERNAL_SERVER_URL || getServerUrl()
+    : getServerUrl();
 
 const axiosInstance = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_SERVER_URL,
+  baseURL: serverBaseUrl,
   withCredentials: true,
 });
 
@@ -36,7 +42,12 @@ const onRefreshSuccess = () => {
 // Handling api requests
 
 axiosInstance.interceptors.request.use(
-  (config) => config,
+  (config) => {
+    if (typeof window !== 'undefined') {
+      config.baseURL = getServerUrl();
+    }
+    return config;
+  },
   (error) => Promise.reject(error),
 );
 
@@ -67,7 +78,7 @@ axiosInstance.interceptors.response.use(
       originalRequest._retry = true;
       refreshing = true;
 
-      const refreshUrl = `${process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:8080'}/auth/refresh-token`;
+      const refreshUrl = `${getServerUrl()}/auth/refresh-token`;
       console.log('[Axios] Attempting to refresh token at:', refreshUrl);
 
       try {

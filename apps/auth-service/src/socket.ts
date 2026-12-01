@@ -8,6 +8,7 @@ import {
   registerLocalNotificationEmitter,
   createNotification,
 } from '../../../packages/utils/notifications/index.js';
+import { corsOriginValidator } from '../../../packages/utils/cors/index.js';
 
 let io: SocketIOServer | null = null;
 let redisSubscriberStarted = false;
@@ -31,8 +32,25 @@ const initNotificationRedisBridge = async () => {
 
   try {
     const subscriber = redisClient.duplicate();
+    let lastSubErrorAt = 0;
+    let lastSubErrorMessage = '';
+
     subscriber.on('error', (err) => {
-      console.warn('[Notification Bridge] Redis subscriber error:', err?.message || err);
+      const message = err?.message || String(err);
+      const now = Date.now();
+      if (message !== lastSubErrorMessage || now - lastSubErrorAt >= 30000) {
+        lastSubErrorAt = now;
+        lastSubErrorMessage = message;
+        console.warn('[Notification Bridge] Redis subscriber error:', message);
+      }
+    });
+
+    subscriber.on('ready', () => {
+      if (lastSubErrorAt > 0) {
+        lastSubErrorAt = 0;
+        lastSubErrorMessage = '';
+        console.log('[Notification Bridge] Redis subscriber reconnected and ready');
+      }
     });
     await subscriber.connect();
     await subscriber.subscribe(NOTIFICATION_CHANNEL, (rawPayload: string) => {
@@ -63,12 +81,7 @@ const onlineShops = new Map<string, Set<string>>();
 export const initSocket = (server: HTTPServer): SocketIOServer => {
   io = new SocketIOServer(server, {
     cors: {
-      origin: [
-        'http://localhost:3000',
-        'http://localhost:3001',
-        'http://localhost:3002',
-        'http://localhost:8080',
-      ],
+      origin: corsOriginValidator,
       credentials: true,
       methods: ['GET', 'POST'],
     },

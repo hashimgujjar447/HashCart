@@ -350,6 +350,10 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                 <img
                   src={activeImageUrl}
                   alt={product.title}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/placeholder-product.png';
+                  }}
                   className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
                 />
 
@@ -415,8 +419,12 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                       }`}
                     >
                       <img
-                        src={img.url}
+                        src={img.url || '/placeholder-product.png'}
                         alt={`thumb-${idx}`}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = '/placeholder-product.png';
+                        }}
                         className="w-full h-full object-contain"
                       />
                     </button>

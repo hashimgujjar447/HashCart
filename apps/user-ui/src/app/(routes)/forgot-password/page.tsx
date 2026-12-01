@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 import axios, { AxiosError } from 'axios';
+import { getServerUrl } from '@/utils/network';
 
 type ForgotPasswordForm = {
   email: string;
@@ -64,7 +65,7 @@ const ForgetPage = () => {
   const sendOtpMutation = useMutation({
     mutationFn: async (email: string) => {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/forgot-password`,
+        `${getServerUrl()}/auth/forgot-password`,
         { email },
       );
       return response.data;
@@ -88,7 +89,7 @@ const ForgetPage = () => {
   const verifyOtpMutation = useMutation({
     mutationFn: async ({ email, otp }: { email: string; otp: string }) => {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/verify-forgot-password-otp`,
+        `${getServerUrl()}/auth/verify-forgot-password-otp`,
         { email, otp },
       );
       return response.data;
@@ -113,7 +114,7 @@ const ForgetPage = () => {
       newPassword: string;
     }) => {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/reset-password`,
+        `${getServerUrl()}/auth/reset-password`,
         { email, newPassword },
       );
       return response.data;

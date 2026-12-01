@@ -169,6 +169,10 @@ const ProductDetailsCard: React.FC<ProductDetailsCardProps> = ({
                 <img
                   src={activeImageUrl}
                   alt={data?.title || 'Product'}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/placeholder-product.png';
+                  }}
                   className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
                 />
               </div>
@@ -187,8 +191,12 @@ const ProductDetailsCard: React.FC<ProductDetailsCardProps> = ({
                       }`}
                     >
                       <img
-                        src={img?.url}
+                        src={img?.url || '/placeholder-product.png'}
                         alt=""
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = '/placeholder-product.png';
+                        }}
                         className="w-full h-full object-contain"
                       />
                     </button>

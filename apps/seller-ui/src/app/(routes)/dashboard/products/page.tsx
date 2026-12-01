@@ -405,6 +405,10 @@ const ProductsPage = () => {
                               <img
                                 src={firstImage}
                                 alt={product.title}
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null;
+                                  e.currentTarget.src = '/placeholder-product.png';
+                                }}
                                 className="w-full h-full object-cover"
                               />
                             ) : (
@@ -592,8 +596,12 @@ const ProductsPage = () => {
                         className="w-20 h-20 rounded-lg overflow-hidden border border-[#233149] bg-[#162032] shrink-0"
                       >
                         <img
-                          src={img.url}
+                          src={img.url || '/placeholder-product.png'}
                           alt="preview"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/placeholder-product.png';
+                          }}
                           className="w-full h-full object-cover"
                         />
                       </div>

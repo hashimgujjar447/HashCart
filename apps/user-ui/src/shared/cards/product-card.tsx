@@ -169,6 +169,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
             <img
               src={imageUrl}
               alt={product?.title || 'Product'}
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = '/placeholder-product.png';
+              }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
             />
           </Link>

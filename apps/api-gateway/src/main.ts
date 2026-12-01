@@ -5,18 +5,21 @@ import proxy from 'express-http-proxy';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { errorMiddleware } from '../../../packages/error-handler/error-middleware';
+import { corsOriginValidator } from '../../../packages/utils/cors';
 import cookieParser from 'cookie-parser';
-import { connectRedis } from '../../../packages/redis/redis';
 
 const app = express();
 
+const AUTH_SERVICE_URL =
+  process.env.AUTH_SERVICE_URL || 'http://localhost:6001';
+const PRODUCT_SERVICE_URL =
+  process.env.PRODUCT_SERVICE_URL || 'http://localhost:6002';
+const ORDER_SERVICE_URL =
+  process.env.ORDER_SERVICE_URL || 'http://localhost:6004';
+
 app.use(
   cors({
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:3001',
-      'http://localhost:3002',
-    ],
+    origin: corsOriginValidator,
     allowedHeaders: ['Authorization', 'Content-Type'],
     credentials: true,
   }),
@@ -46,40 +49,38 @@ app.get('/api-gateway-health', (req, res) => {
   res.send({ message: 'Welcome to api-gateway!' });
 });
 
-app.use('/auth', proxy('http://localhost:6001'));
-app.use('/product', proxy('http://localhost:6002'));
-app.use('/shop', proxy('http://localhost:6001'));
-app.use('/order', proxy('http://localhost:6004'));
+app.use('/auth', proxy(AUTH_SERVICE_URL, { limit: '50mb' }));
+app.use('/product', proxy(PRODUCT_SERVICE_URL, { limit: '50mb' }));
+app.use('/shop', proxy(AUTH_SERVICE_URL, { limit: '50mb' }));
+app.use('/order', proxy(ORDER_SERVICE_URL, { limit: '50mb' }));
 app.use(
   '/chat',
-  proxy('http://localhost:6001', {
+  proxy(AUTH_SERVICE_URL, {
+    limit: '50mb',
     proxyReqPathResolver: (req) => `/chat${req.url}`,
   }),
 );
 app.use(
   '/notifications',
-  proxy('http://localhost:6001', {
+  proxy(AUTH_SERVICE_URL, {
+    limit: '50mb',
     proxyReqPathResolver: (req) => `/notifications${req.url}`,
   }),
 );
 
 app.use(errorMiddleware);
 
-const port = process.env.PORT || 8080;
+const port = Number(process.env.PORT) || 8080;
 
 const startServer = async () => {
   try {
-    await connectRedis();
-
-    console.log('Connected to Redis');
-
     const server = app.listen(port, () => {
-      console.log(`Listening at http://localhost:${port}/api`);
+      console.log(`API Gateway listening at http://localhost:${port}`);
     });
 
     server.on('error', console.error);
   } catch (error) {
-    console.error('Failed to connect to Redis:', error);
+    console.error('Failed to start API Gateway:', error);
     process.exit(1);
   }
 };

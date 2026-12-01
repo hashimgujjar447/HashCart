@@ -96,7 +96,7 @@ export default function Footer() {
 
             <div className="pt-2">
               <a
-                href="http://localhost:3001"
+                href={process.env.NEXT_PUBLIC_SELLER_URL || 'http://localhost:3001'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 border border-blue-500/20 transition-all"
@@ -198,7 +198,7 @@ export default function Footer() {
             <ul className="space-y-2 text-xs text-slate-400">
               <li>
                 <a
-                  href="http://localhost:3001/dashboard"
+                  href={`${process.env.NEXT_PUBLIC_SELLER_URL || 'http://localhost:3001'}/dashboard`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors inline-flex items-center gap-1"
@@ -209,7 +209,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="http://localhost:3001/dashboard/payments"
+                  href={`${process.env.NEXT_PUBLIC_SELLER_URL || 'http://localhost:3001'}/dashboard/payments`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors"

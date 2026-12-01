@@ -375,6 +375,10 @@ const CartPage = () => {
                               <img
                                 src={item.image || '/placeholder-product.png'}
                                 alt={item.title}
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null;
+                                  e.currentTarget.src = '/placeholder-product.png';
+                                }}
                                 className="w-full h-full object-contain"
                               />
                             </div>
@@ -450,6 +454,10 @@ const CartPage = () => {
                               <img
                                 src={item.image || '/placeholder-product.png'}
                                 alt={item.title}
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null;
+                                  e.currentTarget.src = '/placeholder-product.png';
+                                }}
                                 className="w-full h-full object-contain"
                               />
                             </div>

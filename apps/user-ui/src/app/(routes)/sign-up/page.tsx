@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 import axios, { AxiosError } from 'axios';
+import { getServerUrl } from '@/utils/network';
 
 type FormData = {
   name: string;
@@ -60,7 +61,7 @@ const RegisterPage = () => {
   const signupMutation = useMutation({
     mutationFn: async (data: FormData) => {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/register`,
+        `${getServerUrl()}/auth/register`,
         data,
       );
       return response.data;
@@ -84,7 +85,7 @@ const RegisterPage = () => {
   const verifyOtpMutation = useMutation({
     mutationFn: async (data: VerifyUserData) => {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/verify`,
+        `${getServerUrl()}/auth/verify`,
         data,
       );
       return response.data;

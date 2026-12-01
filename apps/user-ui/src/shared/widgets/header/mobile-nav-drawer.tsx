@@ -200,7 +200,7 @@ const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
         {/* Drawer Footer */}
         <div className="p-3 border-t border-gray-100 bg-gray-50/60">
           <a
-            href="http://localhost:3001"
+            href={process.env.NEXT_PUBLIC_SELLER_URL || 'http://localhost:3001'}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-between p-2.5 bg-blue-50 border border-blue-200/80 rounded-xl text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors"
