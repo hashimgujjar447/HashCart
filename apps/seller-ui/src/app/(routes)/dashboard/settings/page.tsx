@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useQueryClient, useMutation } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import {
   Store,
   Upload,
@@ -42,6 +42,15 @@ export default function ShopSettingsPage() {
   const { seller, isLoading } = useSeller();
   const queryClient = useQueryClient();
 
+  const { data: categoryConfig } = useQuery({
+    queryKey: ['categories'],
+    queryFn: async () => {
+      const res = await axiosInstance.get('/product/get-categories');
+      return res.data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
   const [shopName, setShopName] = useState('');
   const [sellerName, setSellerName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -59,6 +68,18 @@ export default function ShopSettingsPage() {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+
+  const availableCategories = Array.from(
+    new Set(
+      [
+        ...(Array.isArray(categoryConfig?.categories)
+          ? categoryConfig.categories
+          : []),
+        ...CATEGORIES,
+        ...(seller?.shop?.category ? [seller.shop.category] : []),
+      ].filter(Boolean),
+    ),
+  );
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
@@ -423,7 +444,7 @@ export default function ShopSettingsPage() {
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-blue-500 transition appearance-none cursor-pointer"
                     >
-                      {CATEGORIES.map((cat) => (
+                      {availableCategories.map((cat) => (
                         <option key={cat} value={cat} className="bg-slate-900">
                           {cat}
                         </option>

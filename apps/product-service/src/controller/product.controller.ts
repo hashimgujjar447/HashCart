@@ -8,8 +8,73 @@ import { Prisma } from '../../../../generated/prisma';
 import {
   getCache,
   setCache,
+  delCache,
   delCacheByPattern,
 } from '../../../../packages/redis/redis';
+
+const DEFAULT_SITE_CATEGORIES = [
+  'Electronics',
+  'Fashion',
+  'Home & Kitchen',
+  'Sports & Fitness',
+];
+
+const DEFAULT_SITE_SUBCATEGORIES: Record<string, string[]> = {
+  Electronics: ['Mobiles', 'Laptops', 'Accessories', 'Gaming'],
+  Fashion: ['Men', 'Women', 'Footwear', 'Bags & Accessories'],
+  'Home & Kitchen': ['Furniture', 'Appliances', 'Decor'],
+  'Sports & Fitness': ['Gym Equipment', 'Outdoor Sports', 'Wearables'],
+};
+
+const CATEGORIES_CACHE_KEY = 'cache:categories';
+
+const parseSubCategoryList = (input: unknown): string[] => {
+  const rawItems = Array.isArray(input)
+    ? input.map((item) => String(item))
+    : typeof input === 'string'
+      ? input.split(',')
+      : [];
+
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+
+  for (const item of rawItems) {
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      cleaned.push(trimmed);
+    }
+  }
+
+  return cleaned;
+};
+
+const ensureSiteConfig = async () => {
+  const existing = await prisma.site_config.findFirst();
+  if (existing) return existing;
+
+  return prisma.site_config.create({
+    data: {
+      categories: DEFAULT_SITE_CATEGORIES,
+      subCategories: DEFAULT_SITE_SUBCATEGORIES,
+    },
+  });
+};
+
+const normalizeSubCategoriesMap = (
+  raw: Prisma.JsonValue | null | undefined,
+): Record<string, string[]> => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+  const result: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    result[key] = parseSubCategoryList(value);
+  }
+  return result;
+};
 
 export const getCategories = async (
   req: Request,
@@ -17,25 +82,170 @@ export const getCategories = async (
   next: NextFunction,
 ) => {
   try {
-    const cacheKey = 'cache:categories';
-    const cached = await getCache(cacheKey);
+    const cached = await getCache(CATEGORIES_CACHE_KEY);
     if (cached) {
       return res.status(200).json(cached);
     }
 
-    const config = await prisma.site_config.findFirst();
-
-    if (!config) {
-      return res.status(404).json({ message: 'Categories not found' });
-    }
+    const config = await ensureSiteConfig();
 
     const payload = {
       categories: config.categories,
       subCategories: config.subCategories,
     };
-    await setCache(cacheKey, payload, 3600);
+    await setCache(CATEGORIES_CACHE_KEY, payload, 3600);
 
     return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const createCategory = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const rawName = req.body?.category ?? req.body?.name;
+    const categoryName = typeof rawName === 'string' ? rawName.trim() : '';
+
+    if (categoryName.length < 2 || categoryName.length > 60) {
+      return next(
+        new ValidationError(
+          'Category name must be between 2 and 60 characters.',
+        ),
+      );
+    }
+
+    const initialSubs = parseSubCategoryList(
+      req.body?.subCategories ?? req.body?.subCategory,
+    );
+
+    const invalidSub = initialSubs.find((s) => s.length < 2 || s.length > 60);
+    if (invalidSub) {
+      return next(
+        new ValidationError(
+          'Each subcategory must be between 2 and 60 characters.',
+        ),
+      );
+    }
+
+    const config = await ensureSiteConfig();
+    const duplicate = config.categories.find(
+      (c) => c.trim().toLowerCase() === categoryName.toLowerCase(),
+    );
+
+    if (duplicate) {
+      return next(
+        new ValidationError(`Category "${duplicate}" already exists.`),
+      );
+    }
+
+    const subCategoriesMap = normalizeSubCategoriesMap(config.subCategories);
+    subCategoriesMap[categoryName] = initialSubs;
+
+    const updated = await prisma.site_config.update({
+      where: { id: config.id },
+      data: {
+        categories: [...config.categories, categoryName],
+        subCategories: subCategoriesMap,
+      },
+    });
+
+    await delCache(CATEGORIES_CACHE_KEY);
+
+    return res.status(201).json({
+      success: true,
+      message: `Category "${categoryName}" created successfully`,
+      category: categoryName,
+      categories: updated.categories,
+      subCategories: updated.subCategories,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const addSubCategory = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const rawCategory = req.body?.category;
+    const categoryInput =
+      typeof rawCategory === 'string' ? rawCategory.trim() : '';
+
+    if (!categoryInput) {
+      return next(new ValidationError('Category is required.'));
+    }
+
+    const incomingSubs = parseSubCategoryList(
+      req.body?.subCategories ?? req.body?.subCategory,
+    );
+
+    if (incomingSubs.length === 0) {
+      return next(new ValidationError('Subcategory name is required.'));
+    }
+
+    const invalidSub = incomingSubs.find((s) => s.length < 2 || s.length > 60);
+    if (invalidSub) {
+      return next(
+        new ValidationError(
+          'Each subcategory must be between 2 and 60 characters.',
+        ),
+      );
+    }
+
+    const config = await ensureSiteConfig();
+    const canonicalCategory = config.categories.find(
+      (c) => c.trim().toLowerCase() === categoryInput.toLowerCase(),
+    );
+
+    if (!canonicalCategory) {
+      return next(new ValidationError('Selected category does not exist.'));
+    }
+
+    const subCategoriesMap = normalizeSubCategoriesMap(config.subCategories);
+    const existingSubs = subCategoriesMap[canonicalCategory] || [];
+    const existingKeys = new Set(existingSubs.map((s) => s.toLowerCase()));
+
+    const added: string[] = [];
+    for (const sub of incomingSubs) {
+      if (!existingKeys.has(sub.toLowerCase())) {
+        existingKeys.add(sub.toLowerCase());
+        added.push(sub);
+      }
+    }
+
+    if (added.length === 0) {
+      return next(
+        new ValidationError(
+          'Subcategory already exists under this category.',
+        ),
+      );
+    }
+
+    subCategoriesMap[canonicalCategory] = [...existingSubs, ...added];
+
+    const updated = await prisma.site_config.update({
+      where: { id: config.id },
+      data: {
+        subCategories: subCategoriesMap,
+      },
+    });
+
+    await delCache(CATEGORIES_CACHE_KEY);
+
+    return res.status(200).json({
+      success: true,
+      message: `Added ${added.length > 1 ? 'subcategories' : `"${added[0]}"`} to ${canonicalCategory}`,
+      category: canonicalCategory,
+      added,
+      categories: updated.categories,
+      subCategories: updated.subCategories,
+    });
   } catch (error) {
     return next(error);
   }

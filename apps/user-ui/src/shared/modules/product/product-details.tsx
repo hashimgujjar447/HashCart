@@ -17,7 +17,6 @@ import {
   Lock,
   Edit3,
   Store as StoreIcon,
-  Zap,
   ArrowRight,
   Share2,
   MessageSquare,
@@ -271,24 +270,6 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
     setTimeout(() => {
       setAddedSuccess(false);
     }, 2500);
-  };
-
-  const handleBuyNow = () => {
-    if (product.stock <= 0) return;
-    addToCart(
-      {
-        id: product.id,
-        title: product.title,
-        price: product.sale_price,
-        image: activeImageUrl,
-        quantity,
-        shopId: product.shopId || product.shop?.id || '',
-      },
-      user,
-      location,
-      deviceInfo,
-    );
-    window.location.href = '/checkout';
   };
 
   const handleCopyLink = () => {
@@ -675,17 +656,6 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ product }) => {
                       )}
                     </button>
                   </div>
-
-                  {/* Buy Now Direct Button */}
-                  <button
-                    type="button"
-                    onClick={handleBuyNow}
-                    disabled={product.stock <= 0}
-                    className="w-full h-11 sm:h-12 flex items-center justify-center gap-2 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Zap size={14} className="text-amber-400" />
-                    <span>Instant Checkout • Buy Now</span>
-                  </button>
                 </div>
 
                 {/* Trust & Guarantee Highlights (2x2 Grid) */}

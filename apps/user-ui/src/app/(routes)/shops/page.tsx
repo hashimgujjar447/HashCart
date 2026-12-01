@@ -12,13 +12,14 @@ import {
   Store,
 } from 'lucide-react';
 import axiosInstance from '@/utils/axiosInstance';
-import { categories } from '@/configs/categories';
+import { categories as defaultShopCategories } from '@/configs/categories';
 import ShopCard, { ShopType } from '@/shared/cards/shop-card';
 
 const ShopsContent = () => {
   const searchParams = useSearchParams();
 
   const [shops, setShops] = useState<ShopType[]>([]);
+  const [categories, setCategories] = useState(defaultShopCategories);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() => {
     const cat = searchParams.get('category') || searchParams.get('categories');
@@ -73,6 +74,34 @@ const ShopsContent = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const fetchDynamicCategories = async () => {
+      try {
+        const res = await axiosInstance.get('/product/get-categories');
+        const dynamicList: string[] = Array.isArray(res.data?.categories)
+          ? res.data.categories
+          : [];
+        if (dynamicList.length === 0) return;
+
+        const seen = new Set(
+          defaultShopCategories.map((c) => c.value.toLowerCase()),
+        );
+        const merged = [...defaultShopCategories];
+        for (const cat of dynamicList) {
+          const lower = cat.trim().toLowerCase();
+          if (lower && !seen.has(lower)) {
+            seen.add(lower);
+            merged.push({ value: lower, label: cat.trim() });
+          }
+        }
+        setCategories(merged);
+      } catch {
+        // Fallback silently to default shop categories
+      }
+    };
+    fetchDynamicCategories();
+  }, []);
 
   useEffect(() => {
     fetchShops();

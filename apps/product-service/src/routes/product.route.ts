@@ -5,6 +5,8 @@ import {
   deleteDiscountCode,
   deleteProductImage,
   getCategories,
+  createCategory,
+  addSubCategory,
   getDiscountCodes,
   uploadProductImage,
   getProducts,
@@ -24,6 +26,8 @@ import { isSeller } from '../../../../packages/middleware/authorizeRoles';
 const router = Router();
 
 router.get('/get-categories', getCategories);
+router.post('/create-category', isAuthenticated, isSeller, createCategory);
+router.post('/add-subcategory', isAuthenticated, isSeller, addSubCategory);
 router.get('/get-all-products', getAllProducts);
 router.get('/get-filtered-products', getFilteredProducts);
 router.get('/api/get-filtered-products', getFilteredProducts);

@@ -14,6 +14,7 @@ import {
   Mail,
   Settings,
   TicketPercent,
+  Tags,
   LogOut,
 } from 'lucide-react';
 import useSidebar from '@/app/hooks/useSidebar';
@@ -106,6 +107,12 @@ const SidebarBarWrapper = () => {
             href="/dashboard/products"
             icon={<Box className="w-[19px] h-[19px]" />}
             isActive={checkIsActive('/dashboard/products')}
+          />
+          <SidebarItem
+            title="Categories"
+            href="/dashboard/categories"
+            icon={<Tags className="w-[19px] h-[19px]" />}
+            isActive={checkIsActive('/dashboard/categories')}
           />
         </SidebarMenu>
 

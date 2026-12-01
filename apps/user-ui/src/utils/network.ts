@@ -33,3 +33,6 @@ export const getServerUrl = (): string =>
 
 export const getSocketUrl = (): string =>
   resolveRuntimeUrl(process.env.NEXT_PUBLIC_SOCKET_URL, 6001);
+
+export const getSellerUrl = (): string =>
+  resolveRuntimeUrl(process.env.NEXT_PUBLIC_SELLER_URL, 3001);

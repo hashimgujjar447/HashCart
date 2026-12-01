@@ -7,6 +7,7 @@ import { useStore } from '@/store';
 import { useUnreadChatCount } from '@/hooks/useUnreadChatCount';
 import NotificationBell from '@/shared/components/notifications/notification-bell';
 import axiosInstance from '@/utils/axiosInstance';
+import { getSellerUrl } from '@/utils/network';
 import { useQuery } from '@tanstack/react-query';
 import {
   Menu,
@@ -131,10 +132,29 @@ const HeaderBottom = ({ user, isLoading }: props) => {
         {/* Center: Navigation Links */}
         <nav className="flex items-center gap-6 lg:gap-8">
           {navItems?.map((item, index) => {
+            const isExternal = Boolean(item.external) || item.href.startsWith('http');
             const isActive =
-              item.href === '/'
+              !isExternal &&
+              (item.href === '/'
                 ? pathname === '/'
-                : pathname.startsWith(item.href);
+                : pathname.startsWith(item.href));
+
+            if (isExternal) {
+              return (
+                <a
+                  key={index}
+                  href={item.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.location.assign(getSellerUrl());
+                  }}
+                  className="text-xs sm:text-sm font-semibold transition-colors py-2 relative text-gray-700 hover:text-blue-600 cursor-pointer"
+                >
+                  {item.title}
+                </a>
+              );
+            }
+
             return (
               <Link
                 key={index}

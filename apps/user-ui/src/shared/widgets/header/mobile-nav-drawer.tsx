@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import axiosInstance from '@/utils/axiosInstance';
+import { getSellerUrl } from '@/utils/network';
 import {
   X,
   Home,
@@ -201,9 +202,12 @@ const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
         <div className="p-3 border-t border-gray-100 bg-gray-50/60">
           <a
             href={process.env.NEXT_PUBLIC_SELLER_URL || 'http://localhost:3001'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-between p-2.5 bg-blue-50 border border-blue-200/80 rounded-xl text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+            onClick={(e) => {
+              e.preventDefault();
+              onClose();
+              window.location.assign(getSellerUrl());
+            }}
+            className="flex items-center justify-between p-2.5 bg-blue-50 border border-blue-200/80 rounded-xl text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2">
               <Sparkles size={15} className="text-blue-600" />

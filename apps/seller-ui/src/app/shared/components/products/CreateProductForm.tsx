@@ -21,7 +21,7 @@ const RichTextEditor = dynamic(() => import('@packages/rich-text-editor'), {
     <div className="h-44 bg-[#11141a] rounded-lg animate-pulse border border-[#2b3342]" />
   ),
 });
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/utils/axiosInstance';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
@@ -111,6 +111,25 @@ const CreateProductForm = () => {
     [key: number]: string;
   }>({});
 
+  const queryClient = useQueryClient();
+
+  const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategorySubs, setNewCategorySubs] = useState('');
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [categoryFeedback, setCategoryFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const [showNewSubCategoryForm, setShowNewSubCategoryForm] = useState(false);
+  const [newSubCategoryName, setNewSubCategoryName] = useState('');
+  const [creatingSubCategory, setCreatingSubCategory] = useState(false);
+  const [subCategoryFeedback, setSubCategoryFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
   const { data, isError } = useQuery({
     queryKey: ['categories'],
     queryFn: async () => {
@@ -133,6 +152,110 @@ const CreateProductForm = () => {
 
   const categories = data?.categories || [];
   const subCategories = data?.subCategories || {};
+
+  const handleCreateCategoryInline = async () => {
+    setCategoryFeedback(null);
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) {
+      setCategoryFeedback({
+        type: 'error',
+        text: 'Category name is required.',
+      });
+      return;
+    }
+
+    const parsedSubs = newCategorySubs
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    try {
+      setCreatingCategory(true);
+      const res = await axiosInstance.post('/product/create-category', {
+        category: trimmed,
+        subCategories: parsedSubs,
+      });
+      if (res.data?.categories && res.data?.subCategories) {
+        queryClient.setQueryData(['categories'], {
+          categories: res.data.categories,
+          subCategories: res.data.subCategories,
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+
+      const createdCat = res.data?.category || trimmed;
+      const createdSubs: string[] = res.data?.subCategories?.[createdCat] || [];
+      setCategory(createdCat);
+      setSubCategory(createdSubs[0] || '');
+      setNewCategoryName('');
+      setNewCategorySubs('');
+      setShowNewCategoryForm(false);
+      setCategoryFeedback({
+        type: 'success',
+        text: `Added "${createdCat}"`,
+      });
+    } catch (err: any) {
+      setCategoryFeedback({
+        type: 'error',
+        text: err?.response?.data?.message || 'Failed to create category.',
+      });
+    } finally {
+      setCreatingCategory(false);
+    }
+  };
+
+  const handleAddSubCategoryInline = async () => {
+    setSubCategoryFeedback(null);
+    if (!category) {
+      setSubCategoryFeedback({
+        type: 'error',
+        text: 'Select a category first.',
+      });
+      return;
+    }
+
+    const trimmed = newSubCategoryName.trim();
+    if (!trimmed) {
+      setSubCategoryFeedback({
+        type: 'error',
+        text: 'Subcategory name is required.',
+      });
+      return;
+    }
+
+    try {
+      setCreatingSubCategory(true);
+      const res = await axiosInstance.post('/product/add-subcategory', {
+        category,
+        subCategory: trimmed,
+      });
+      if (res.data?.categories && res.data?.subCategories) {
+        queryClient.setQueryData(['categories'], {
+          categories: res.data.categories,
+          subCategories: res.data.subCategories,
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+
+      const addedFirst = res.data?.added?.[0];
+      if (addedFirst) {
+        setSubCategory(addedFirst);
+      }
+      setNewSubCategoryName('');
+      setShowNewSubCategoryForm(false);
+      setSubCategoryFeedback({
+        type: 'success',
+        text: `Added "${addedFirst || trimmed}"`,
+      });
+    } catch (err: any) {
+      setSubCategoryFeedback({
+        type: 'error',
+        text: err?.response?.data?.message || 'Failed to add subcategory.',
+      });
+    } finally {
+      setCreatingSubCategory(false);
+    }
+  };
 
   const convertFileToBase64 = (file: File) => {
     return new Promise((resolve, reject) => {
@@ -874,7 +997,31 @@ const CreateProductForm = () => {
           <div className="space-y-5 min-w-0">
             {/* Category */}
             <div>
-              <label className={labelClass}>Category *</label>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <label className="block text-sm font-medium text-gray-200">
+                  Category *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNewCategoryForm((prev) => !prev);
+                    setCategoryFeedback(null);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-400 hover:text-blue-300 cursor-pointer"
+                >
+                  {showNewCategoryForm ? (
+                    <>
+                      <X className="w-3.5 h-3.5" />
+                      <span>Cancel</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>New Category</span>
+                    </>
+                  )}
+                </button>
+              </div>
               {isError ? (
                 <p className="text-red-400 text-xs mb-2">
                   Failed to load categories
@@ -885,6 +1032,8 @@ const CreateProductForm = () => {
                 onChange={(e) => {
                   setCategory(e.target.value);
                   setSubCategory('');
+                  setShowNewSubCategoryForm(false);
+                  setSubCategoryFeedback(null);
                 }}
                 className={selectClass}
               >
@@ -897,11 +1046,81 @@ const CreateProductForm = () => {
                   </option>
                 ))}
               </select>
+
+              {categoryFeedback && (
+                <p
+                  className={`mt-1.5 text-xs ${
+                    categoryFeedback.type === 'success'
+                      ? 'text-emerald-400'
+                      : 'text-rose-400'
+                  }`}
+                >
+                  {categoryFeedback.text}
+                </p>
+              )}
+
+              {showNewCategoryForm && (
+                <div className="mt-2.5 p-3 rounded-lg bg-[#0d1117] border border-[#2b3342] space-y-2.5">
+                  <input
+                    type="text"
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="New category name (e.g., Pet Supplies)"
+                    className="w-full bg-[#11141a] border border-[#2b3342] text-gray-200 text-xs rounded-lg px-3 py-2 focus:border-blue-500 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={newCategorySubs}
+                    onChange={(e) => setNewCategorySubs(e.target.value)}
+                    placeholder="Initial subcategories (optional, comma-separated)"
+                    className="w-full bg-[#11141a] border border-[#2b3342] text-gray-200 text-xs rounded-lg px-3 py-2 focus:border-blue-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCreateCategoryInline}
+                    disabled={creatingCategory}
+                    className="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {creatingCategory ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Plus className="w-3.5 h-3.5" />
+                    )}
+                    <span>Save Category</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Subcategory */}
             <div>
-              <label className={labelClass}>Subcategory *</label>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <label className="block text-sm font-medium text-gray-200">
+                  Subcategory *
+                </label>
+                {category && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNewSubCategoryForm((prev) => !prev);
+                      setSubCategoryFeedback(null);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-blue-400 hover:text-blue-300 cursor-pointer"
+                  >
+                    {showNewSubCategoryForm ? (
+                      <>
+                        <X className="w-3.5 h-3.5" />
+                        <span>Cancel</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Subcategory</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
               <select
                 value={subCategory}
                 onChange={(e) => setSubCategory(e.target.value)}
@@ -917,6 +1136,49 @@ const CreateProductForm = () => {
                   </option>
                 ))}
               </select>
+
+              {subCategoryFeedback && (
+                <p
+                  className={`mt-1.5 text-xs ${
+                    subCategoryFeedback.type === 'success'
+                      ? 'text-emerald-400'
+                      : 'text-rose-400'
+                  }`}
+                >
+                  {subCategoryFeedback.text}
+                </p>
+              )}
+
+              {showNewSubCategoryForm && category && (
+                <div className="mt-2.5 p-3 rounded-lg bg-[#0d1117] border border-[#2b3342] flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newSubCategoryName}
+                    onChange={(e) => setNewSubCategoryName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddSubCategoryInline();
+                      }
+                    }}
+                    placeholder={`Add subcategory to ${category}...`}
+                    className="flex-1 min-w-0 bg-[#11141a] border border-[#2b3342] text-gray-200 text-xs rounded-lg px-3 py-2 focus:border-blue-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddSubCategoryInline}
+                    disabled={creatingSubCategory}
+                    className="py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+                  >
+                    {creatingSubCategory ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Plus className="w-3.5 h-3.5" />
+                    )}
+                    <span>Add</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Detailed Description — Rich Text Editor */}
